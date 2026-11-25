@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { editorReducer, initialEditorState } from '../../src/ui/editorState';
+import type { EditorState } from '../../src/ui/editorState';
+
+const add = (s: EditorState, id: string, x: number): EditorState =>
+  editorReducer(s, { type: 'doc', action: { type: 'addTemplate', id, templateId: 1, w: 1, h: 1, at: [x, 0] } });
+
+describe('selection across undo/redo', () => {
+  it('keeps selected ids that still exist and drops the rest', () => {
+    let s = initialEditorState();
+    s = add(s, 'a', 0);
+    s = add(s, 'b', 3);
+    s = editorReducer(s, { type: 'setSelection', selection: { nodes: ['a', 'b'], bonds: [], labels: [] } });
+    s = editorReducer(s, { type: 'undo' }); // b disappears
+    expect(s.selection.nodes).toEqual(['a']);
+    s = editorReducer(s, { type: 'redo' });
+    expect(s.selection.nodes).toEqual(['a']);
+  });
+  it('keeps the whole selection when undo does not remove it', () => {
+    let s = initialEditorState();
+    s = add(s, 'a', 0);
+    s = editorReducer(s, { type: 'doc', action: { type: 'moveNodes', ids: ['a'], delta: [1, 0] } });
+    s = editorReducer(s, { type: 'setSelection', selection: { nodes: ['a'], bonds: [], labels: [] } });
+    s = editorReducer(s, { type: 'undo' });
+    expect(s.selection.nodes).toEqual(['a']);
+  });
+});

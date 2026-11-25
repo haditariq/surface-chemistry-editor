@@ -1,0 +1,56 @@
+{
+  "name": "surface-chemistry-editor",
+  "version": "1.0.0",
+  "description": "Embeddable SVG editor for solid surface chemistry drawings (shapes, labels, bonds) with molfile import/export.",
+  "keywords": [
+    "surface-chemistry",
+    "catalysis",
+    "molfile",
+    "structure-editor",
+    "svg",
+    "react"
+  ],
+  "license": "MIT",
+  "author": "",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/haditariq/surface-chemistry-editor.git"
+  },
+  "homepage": "https://github.com/haditariq/surface-chemistry-editor#readme",
+  "bugs": {
+    "url": "https://github.com/haditariq/surface-chemistry-editor/issues"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
+    "sync-templates": "node scripts/sync-templates.mjs"
+  },
+  "dependencies": {
+    "@fontsource/roboto": "^5.3.0",
+    "bootstrap": "5.3.8",
+    "font-awesome": "4.7.0",
+    "quill": "^2.0.3",
+    "react": "^18.3.1",
+    "react-bootstrap": "~2.10",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.6",
+    "@types/react": "^18.3.31",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "sass": "^1.108.2",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  }
+}

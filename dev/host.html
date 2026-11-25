@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Surface editor host (contract demo)</title>
+  <style>
+    body { font-family: sans-serif; margin: 12px; }
+    iframe { width: 100%; height: 420px; border: 1px solid #373030; }
+    pre { background: #f4f4f4; padding: 6px; max-height: 160px; overflow: auto; }
+    img { border: 1px solid #899da7; max-width: 100%; }
+  </style>
+</head>
+<body>
+  <div>
+    <button id="load">Load sample731</button>
+    <button id="mol">Get molfile</button>
+    <button id="svg">Get SVG</button>
+    inits received: <span id="inits">0</span>
+  </div>
+  <iframe id="ed" src="../index.html"></iframe>
+  <pre id="out"></pre>
+  <img id="pic" alt="exported svg" />
+  <script>
+    // Same access path as Chemotion's StructureDef: iframe.contentWindow.surfaceEditor
+    const ed = document.getElementById('ed');
+    const editor = () => ed.contentWindow.surfaceEditor;
+    window.__inits = 0;
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.eventType === 'init') { window.__inits += 1; document.getElementById('inits').textContent = window.__inits; }
+    });
+    document.getElementById('load').onclick = async () => {
+      const text = await (await fetch('../tests/fixtures/sample731.mol')).text();
+      await editor().setMolecule(text);
+    };
+    document.getElementById('mol').onclick = () => { document.getElementById('out').textContent = editor().getMolfile(); };
+    document.getElementById('svg').onclick = async () => {
+      const svg = await editor().getSVG();
+      document.getElementById('out').textContent = svg.slice(0, 400) + '…';
+      document.getElementById('pic').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    };
+  </script>
+</body>
+</html>

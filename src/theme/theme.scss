@@ -1,0 +1,373 @@
+// Recreated from the documented chemstrap token values; no Chemotion files copied.
+// Direction A ("Graphite bench"): a graphite top bar like Chemotion's own over a light, airy workspace.
+$primary: #015c8e;
+$secondary: #015c8e;
+$danger: #ff5555;
+$success: #62c242;
+$warning: #f19224;
+$body-color: #373030;
+$link-color: #2495cf;
+$border-radius: 0.3rem;
+$font-family-sans-serif: "Roboto", sans-serif;
+
+@import "bootstrap/scss/bootstrap";
+
+// ---------------------------------------------------------------------------------------------- tokens
+:root {
+  --blue: #2495cf;
+  --blue-dark: #015c8e;
+  --blue-dull: #439dca;
+  --red: #ff5555;
+  --green: #62c242;
+  --orange: #f19224;
+  --white: #ffffff;
+  --silicon: #899da7;
+  --silicon-hover: #b1d0db;
+  --silicon-active: #8bbed9;
+  --carbon: #373030;
+  --graphite: #4f6f7c;
+  --graphite-hover: #5a7a8c;
+  --graphite-active: #3f5a6c;
+  // Tints (silicon / carbon over white), precomputed.
+  --silicon-50: #f6f8f9;  // 6 %: panel and bar surfaces
+  --silicon-100: #edf1f3; // 15 %: segmented tracks, soft fills
+  --silicon-200: #dce3e7; // 30 %: hairline dividers and borders
+  --carbon-70: #6b6464;   // secondary text, 5.6:1 on white
+  // Canvas: very faint off-white with a silicon dot grid (on screen only, never exported).
+  --canvas-bg: #fdfefe;
+  --canvas-dot: rgba(137, 157, 167, 0.3);
+  --label-ink: #000000; // canvas label text, same as the exported picture
+  // White over the graphite bar.
+  --on-graphite-subtle: rgba(255, 255, 255, 0.07);   // segmented group track
+  --on-graphite-border: rgba(255, 255, 255, 0.3);    // ghost button outline
+  --on-graphite-disabled: rgba(255, 255, 255, 0.45); // disabled icon/text
+  // Danger: token red is 3.3:1 on white, so text uses red mixed with carbon (about 6:1); the hover tint uses the token.
+  --danger-text: color-mix(in srgb, var(--red) 55%, var(--carbon));
+  --danger-tint: rgba(255, 85, 85, 0.12);
+  --shadow-lg: 4px 0 55px rgba(0, 0, 0, 0.05);
+  --shadow-sm: 4px 0 10px rgba(0, 0, 0, 0.07);
+  // Cards also get a short drop so they separate from a white canvas.
+  --shadow-card: var(--shadow-lg), 0 8px 24px rgba(0, 0, 0, 0.1);
+  --shadow-dialog: var(--shadow-card), 0 16px 40px rgba(0, 0, 0, 0.08);
+  --shadow-bar: 0 1px 0 rgba(0, 0, 0, 0.08);    // under the top bar
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.08); // active segment
+  --shadow-lift: 0 3px 8px rgba(0, 0, 0, 0.08);   // hovered tile
+  --focus: 0 0 4px rgba(47, 127, 214, 1);
+  --ease: 140ms ease;
+  --radius-sm: 6px;
+  --radius: 8px;
+  --bs-focus-ring-color: rgba(47, 127, 214, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --ease: 0ms linear; }
+}
+
+html { font-size: clamp(12px, 0.95vw, 16px); }
+html, body, #root { height: 100%; margin: 0; }
+body { background: var(--white); color: var(--carbon); }
+
+// One focus treatment everywhere: the brief's glow, keyboard focus only.
+:where(button, a, input, select, textarea, [tabindex]):focus-visible,
+.btn:focus-visible, .form-control:focus, .form-select:focus, .accordion-button:focus, .nav-link:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.btn-close:focus { box-shadow: var(--focus); }
+
+// ---------------------------------------------------------------------------------------------- app shell
+.ssc-app { display: flex; flex-direction: column; height: 100%; font-size: 13px; }
+.ssc-main { flex: 1 1 auto; min-height: 0; display: flex; }
+.ssc-canvas-wrap { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; }
+
+// ---------------------------------------------------------------------------------------------- toolbar
+.ssc-toolbar {
+  display: flex; align-items: center; gap: 8px; flex: 0 0 auto;
+  height: 48px; padding: 0 12px; background: var(--graphite); color: var(--white);
+  box-shadow: var(--shadow-bar); position: relative; z-index: 3;
+  .ssc-spacer { flex: 1 1 auto; }
+}
+.ssc-tb-group {
+  display: flex; align-items: center; gap: 2px; padding: 2px;
+  border-radius: var(--radius); background: var(--on-graphite-subtle);
+}
+.ssc-tb-file { display: flex; align-items: center; gap: 8px; }
+.ssc-tb-anchor { position: relative; }
+.ssc-tb-btn {
+  min-width: 32px; height: 32px; padding: 0 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--white);
+  font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer;
+  transition: background-color var(--ease), color var(--ease), border-color var(--ease);
+  .fa { font-size: 13px; }
+  .ssc-caret { margin-left: -2px; opacity: 0.8; }
+  // On the dark bar hover and pressed use the graphite steps (silicon-hover under white text fails contrast).
+  &:hover:not(:disabled) { background: var(--graphite-hover); }
+  &:active:not(:disabled) { background: var(--graphite-active); }
+  &.active, &.active:hover { background: var(--blue-dark); font-weight: 500; }
+  &:disabled { color: var(--on-graphite-disabled); cursor: default; }
+  &:focus-visible { box-shadow: 0 0 0 2px var(--white), var(--focus); }
+}
+.ssc-tb-ghost { border: 1px solid var(--on-graphite-border); }
+.ssc-tb-primary {
+  background: var(--white); color: var(--blue-dark); font-weight: 500;
+  &:hover:not(:disabled) { background: var(--silicon-100); }
+  &:active:not(:disabled) { background: var(--silicon-hover); }
+}
+
+// Bond flyout (from the toolbar) and the context menu share the menu card.
+.ssc-bond-menu, .ssc-context-menu {
+  background: var(--white); border: 1px solid var(--silicon-200); border-radius: var(--radius);
+  box-shadow: var(--shadow-card); color: var(--carbon);
+  animation: ssc-pop 140ms ease-out;
+}
+.ssc-bond-menu {
+  position: absolute; z-index: 1050; top: 100%; left: 0; margin-top: 8px; padding: 4px;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px;
+}
+.ssc-bond-item, .ssc-menu-item {
+  display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 10px; border: 0;
+  background: transparent; border-radius: var(--radius-sm); text-align: left; white-space: nowrap;
+  color: var(--carbon); font-size: 13px; transition: background-color var(--ease);
+  &:hover { background: var(--silicon-hover); }
+  &:active { background: var(--silicon-active); }
+  &.active { background: var(--blue-dark); color: var(--white); }
+  svg { flex: 0 0 auto; }
+}
+
+// ---------------------------------------------------------------------------------------------- shape panel
+.ssc-panel {
+  flex: 0 0 232px; width: 232px; display: flex; flex-direction: column; min-height: 0;
+  background: var(--silicon-50); box-shadow: var(--shadow-sm); position: relative; z-index: 2;
+  &.collapsed {
+    flex-basis: 40px; width: 40px; align-items: center; padding-top: 8px; gap: 12px;
+  }
+  .ssc-panel-vertical { writing-mode: vertical-rl; color: var(--carbon-70); font-size: 12px; font-weight: 500; letter-spacing: 0.02em; }
+  .ssc-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 16px; }
+  .ssc-panel-title { margin: 0; font-size: 14px; font-weight: 500; color: var(--carbon); }
+  .ssc-panel-toggle {
+    width: 32px; height: 32px; border: 0; border-radius: var(--radius-sm); background: transparent;
+    color: var(--silicon); transition: background-color var(--ease), color var(--ease);
+    &:hover { background: var(--silicon-100); color: var(--carbon); }
+    &:active { background: var(--silicon-hover); }
+  }
+  .ssc-panel-tabs {
+    display: flex; gap: 2px; margin: 0 12px; padding: 2px; border-radius: var(--radius); background: var(--silicon-100);
+  }
+  .ssc-ptab {
+    flex: 1 1 0; height: 32px; border: 0; border-radius: var(--radius-sm); background: transparent;
+    color: var(--carbon-70); font-size: 13px; transition: background-color var(--ease), color var(--ease);
+    &:hover { color: var(--carbon); }
+    &.active { background: var(--white); color: var(--carbon); font-weight: 500; box-shadow: var(--shadow-raised); }
+  }
+  .ssc-search { position: relative; display: block; margin: 12px; }
+  .ssc-search .fa { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--silicon); font-size: 12px; pointer-events: none; }
+  .ssc-panel-filter {
+    width: 100%; height: 32px; padding: 0 10px 0 30px; border: 1px solid var(--silicon-200); border-radius: var(--radius);
+    background: var(--white); color: var(--carbon); font-size: 13px; transition: border-color var(--ease), box-shadow var(--ease);
+    &::placeholder { color: var(--carbon-70); }
+    &:hover { border-color: var(--silicon); }
+    &:focus { outline: none; border-color: var(--blue); box-shadow: var(--focus); }
+  }
+  .ssc-panel-body { flex: 1 1 auto; overflow-y: auto; padding: 0 12px 12px; }
+  .ssc-panel-note { margin: 4px; color: var(--carbon-70); font-size: 12px; }
+  .ssc-acc-head {
+    width: 100%; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 4px; margin: 0;
+    border: 0; border-top: 1px solid var(--silicon-200); background: transparent; text-align: left;
+    color: var(--carbon); font-size: 13px; font-weight: 500; transition: color var(--ease);
+    .fa { width: 10px; color: var(--silicon); }
+    &:hover { color: var(--blue-dark); }
+  }
+  section:first-child .ssc-acc-head { border-top: 0; }
+  .ssc-thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0 0 8px; }
+  .ssc-thumb {
+    height: 44px; padding: 6px; border: 1px solid var(--silicon-200); border-radius: var(--radius-sm); background: var(--white);
+    display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none;
+    transition: transform var(--ease), box-shadow var(--ease), border-color var(--ease);
+    &:hover { border-color: var(--blue-dull); transform: translateY(-1px); box-shadow: var(--shadow-lift); }
+    &:active { cursor: grabbing; }
+    img { max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: none; }
+  }
+}
+.ssc-acc-group-label { margin: 8px 4px 4px; font-size: 12px; color: var(--carbon-70); }
+.ssc-drag-ghost { position: fixed; z-index: 2000; pointer-events: none; opacity: 0.7; object-fit: contain; }
+
+// ---------------------------------------------------------------------------------------------- canvas
+// The dot grid is a CSS background of the on-screen <svg>; the exported SVG is built separately and never has it.
+.ssc-canvas {
+  flex: 1 1 auto; width: 100%; min-height: 0; display: block;
+  background-color: var(--canvas-bg);
+  background-image: radial-gradient(circle, var(--canvas-dot) 1px, transparent 1.2px);
+  background-size: 20px 20px;
+}
+.ssc-empty-hint {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 4px; pointer-events: none; text-align: center;
+  p { margin: 0; }
+  .ssc-empty-title { font-size: 18px; font-weight: 500; color: var(--carbon-70); }
+  .ssc-empty-sub { font-size: 13px; color: var(--carbon-70); }
+}
+
+// Covers the whole editor (toolbar included) while a structure with real atoms is loaded:
+// nothing here may change it, and the host gets it back unchanged.
+.ssc-protected {
+  position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(246, 248, 249, 0.92); // --silicon-50 veil
+}
+.ssc-protected-card {
+  max-width: 460px; padding: 20px 24px; border-radius: 8px; background: var(--white);
+  border: 1px solid var(--silicon-200); border-left: 4px solid var(--orange); box-shadow: var(--shadow-card);
+  p { margin: 0; }
+  .ssc-protected-title { font-size: 16px; font-weight: 500; color: var(--carbon); margin-bottom: 6px; }
+  .ssc-protected-body { font-size: 13px; line-height: 1.5; color: var(--carbon-70); }
+}
+
+// ---------------------------------------------------------------------------------------------- hint bar
+.ssc-hintbar {
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  height: 30px; padding: 0 12px 0 16px; background: var(--silicon-50); border-top: 1px solid var(--silicon-200);
+  color: var(--carbon-70); font-size: 12px;
+  > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ssc-zoom {
+    flex: 0 0 auto; padding: 1px 10px; border: 1px solid var(--silicon-200); border-radius: 999px;
+    background: var(--white); color: var(--carbon); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------- context menu
+.ssc-context-menu {
+  position: fixed; z-index: 2100; min-width: 12rem; max-height: 90vh; overflow-y: auto; padding: 4px;
+  display: flex; flex-direction: column;
+  .ssc-menu-item {
+    &.danger { color: var(--danger-text); .ssc-menu-key { color: inherit; opacity: 0.7; } }
+    &.danger:hover { background: var(--danger-tint); }
+    .ssc-menu-label { flex: 1 1 auto; }
+    .ssc-menu-key { color: var(--carbon-70); font-size: 11px; }
+    &.active .ssc-menu-key { color: var(--white); }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------- label editor
+// In place: the text keeps the canvas label's position and size; only a blue-dark underline marks it as editing.
+.ssc-label-editor {
+  position: absolute; z-index: 1040; transform: translateY(-50%);
+  .ssc-label-input {
+    min-width: 3em; white-space: nowrap; font-family: Arial; color: var(--label-ink); background: transparent;
+    border-radius: 0; box-shadow: 0 2px 0 var(--blue-dark);
+    .ql-editor { padding: 0 2px; line-height: 1.2; overflow: visible; white-space: nowrap; }
+    .ql-editor:focus-visible { box-shadow: none; }
+  }
+  .ssc-label-hint {
+    position: absolute; top: calc(100% + 6px); left: 0; white-space: nowrap; pointer-events: none;
+    font-size: 11px; color: var(--carbon-70);
+  }
+  .ssc-label-tools {
+    position: absolute; left: 0; display: flex; align-items: center; padding: 4px;
+    background: var(--white); border: 1px solid var(--silicon-200); border-radius: var(--radius);
+    box-shadow: var(--shadow-card); animation: ssc-pop 120ms ease-out;
+  }
+  &.ssc-label-editor--above .ssc-label-tools { bottom: calc(100% + 10px); transform-origin: bottom left; }
+  // Below: under the hint line.
+  &.ssc-label-editor--below .ssc-label-tools { top: calc(100% + 26px); transform-origin: top left; }
+}
+.ssc-fmt-group {
+  display: flex; gap: 2px;
+  & + & { margin-left: 4px; padding-left: 4px; border-left: 1px solid var(--silicon-200); }
+}
+.ssc-fmt {
+  position: relative; width: 32px; height: 32px; border: 0; border-radius: var(--radius-sm); background: transparent;
+  color: var(--carbon); font-size: 13px; transition: background-color var(--ease), color var(--ease);
+  &:hover { background: var(--silicon-hover); }
+  &:active { background: var(--silicon-active); }
+  &.active { background: var(--blue-dark); color: var(--white); }
+  // Tooltip with the shortcut, on the side away from the label.
+  &::after {
+    content: attr(data-tip); position: absolute; left: 50%; z-index: 5; white-space: nowrap; pointer-events: none;
+    padding: 4px 8px; border-radius: var(--radius-sm); background: var(--carbon); color: var(--white); font: 11px/1.3 "Roboto", sans-serif;
+    opacity: 0; transform: translate(-50%, 2px); transition: opacity var(--ease), transform var(--ease);
+  }
+  &:hover::after, &:focus-visible::after { opacity: 1; transform: translate(-50%, 0); transition-delay: 300ms; }
+}
+.ssc-label-editor--above .ssc-fmt::after { bottom: calc(100% + 10px); }
+.ssc-label-editor--below .ssc-fmt::after { top: calc(100% + 10px); }
+
+@keyframes ssc-pop {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ssc-label-tools, .ssc-bond-menu, .ssc-context-menu { animation: none !important; }
+  .ssc-fmt::after { transition: none !important; }
+  .ssc-thumb:hover, .ssc-shape-btn:hover { transform: none; }
+}
+
+// ---------------------------------------------------------------------------------------------- dialogs
+.modal-backdrop.show { background: var(--graphite); opacity: 0.35; }
+.modal-content { border: 0; border-radius: var(--radius); box-shadow: var(--shadow-dialog); color: var(--carbon); }
+.modal-header { padding: 16px 20px; border-bottom: 1px solid var(--silicon-200); }
+.modal-title { font-size: 16px; font-weight: 500; }
+.modal-body { padding: 20px; font-size: 13px; }
+.modal-footer {
+  padding: 12px 20px; gap: 8px; background: var(--silicon-50); border-top: 1px solid var(--silicon-200);
+  border-radius: 0 0 var(--radius) var(--radius);
+  > * { margin: 0; }
+  .ssc-footer-start { margin-right: auto; }
+}
+.modal .form-label { margin-bottom: 4px; font-size: 12px; font-weight: 500; color: var(--carbon-70); }
+.modal .form-control, .modal .form-select {
+  min-height: 32px; border-color: var(--silicon-200); border-radius: var(--radius-sm); font-size: 13px; color: var(--carbon);
+  &:hover { border-color: var(--silicon); }
+  &:focus { border-color: var(--blue); }
+}
+.modal textarea.ssc-code { font-size: 12px; line-height: 1.5; background: var(--silicon-50); }
+.modal .btn {
+  min-height: 32px; padding: 0 14px; display: inline-flex; align-items: center; gap: 6px;
+  border-radius: var(--radius-sm); font-size: 13px; transition: background-color var(--ease), border-color var(--ease);
+}
+.modal .btn-light {
+  background: transparent; border: 1px solid var(--silicon-200); color: var(--carbon);
+  &:hover { background: var(--silicon-hover); border-color: var(--silicon-hover); }
+  &:active { background: var(--silicon-active); }
+  &:disabled { background: transparent; color: var(--carbon-70); }
+}
+.modal .btn-primary {
+  background: var(--blue-dark); border-color: var(--blue-dark); color: var(--white); font-weight: 500;
+  &:hover { background: var(--graphite-active); border-color: var(--graphite-active); }
+  &:disabled { background: var(--blue-dark); border-color: var(--blue-dark); opacity: 0.5; }
+}
+.modal .alert { border-radius: var(--radius-sm); font-size: 13px; }
+.ssc-badge {
+  align-self: center; margin-top: 18px; padding: 2px 10px; border-radius: 999px;
+  background: var(--silicon-100); color: var(--carbon); font-size: 11px; font-weight: 500;
+}
+.ssc-status {
+  display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--carbon);
+  &.ssc-status--success .fa { color: var(--green); }
+  &.ssc-status--danger .fa { color: var(--red); }
+}
+.ssc-save-image {
+  max-height: 16rem; overflow: auto; text-align: center; padding: 8px;
+  border: 1px solid var(--silicon-200); border-radius: var(--radius-sm); background: var(--white);
+  svg { max-width: 100%; height: auto; }
+}
+
+// Replace-shape picker (modal)
+.ssc-picker-dialog {
+  .nav-tabs { border-bottom-color: var(--silicon-200); }
+  .nav-link { color: var(--carbon-70); border: 0; border-bottom: 2px solid transparent; }
+  .nav-link:hover { color: var(--carbon); border-color: transparent; }
+  .nav-link.active { color: var(--blue-dark); border-bottom-color: var(--blue-dark); font-weight: 500; background: transparent; }
+  .accordion {
+    --bs-accordion-border-color: var(--silicon-200); --bs-accordion-border-radius: var(--radius);
+    --bs-accordion-active-bg: var(--silicon-50); --bs-accordion-active-color: var(--carbon); --bs-accordion-btn-focus-box-shadow: var(--focus);
+  }
+  .accordion-button { font-size: 13px; font-weight: 500; }
+  .ssc-picker-group + .ssc-picker-group { margin-top: 12px; }
+}
+.ssc-shape-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.ssc-shape-btn {
+  width: 64px; height: 64px; padding: 6px; border: 1px solid var(--silicon-200); border-radius: var(--radius-sm); background: var(--white);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform var(--ease), box-shadow var(--ease), border-color var(--ease);
+  &:hover { border-color: var(--blue-dull); transform: translateY(-1px); box-shadow: var(--shadow-lift); }
+  img { max-width: 100%; max-height: 100%; }
+}

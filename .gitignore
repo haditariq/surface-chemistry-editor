@@ -1,0 +1,11 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+.playwright-mcp/
+.audit/
+.e2e-*.log
+*.local
+.DS_Store
+.vscode/
+.idea/
