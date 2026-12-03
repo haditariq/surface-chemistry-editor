@@ -8,9 +8,10 @@ import type { Prim } from './bondShapes';
 
 /**
  * A text label at an atom: symbol plus implicit H (e.g. 'OH', 'NH4') and a charge mark ('', '+', '2−'), and for
- * isotopes and radicals a mass number ('13') and a radical mark (see RADICAL).
+ * isotopes and radicals a mass number ('13') and a radical mark (see RADICAL). `plain` marks an atom alias: its
+ * text is drawn as it is (no H-count subscript).
  */
-export interface AtomLabel { atom: string; at: Vec; text: string; charge: string; mass?: string; radical?: string }
+export interface AtomLabel { atom: string; at: Vec; text: string; charge: string; mass?: string; radical?: string; plain?: boolean }
 
 /** One run of an atom label: normal text, or a small (70% font) subscript/superscript raised or lowered by `dy`. */
 export interface AtomLabelPart { text: string; dy?: string; small?: boolean }
@@ -26,8 +27,8 @@ const SUP_EM = 0.6;
  * always the end of `text`, so normal text never follows a subscript.
  */
 export function atomLabelParts(label: AtomLabel): AtomLabelPart[] {
-  // Only an H count is a subscript: a pseudo atom such as R1 keeps its digits.
-  const m = /^(\D*H)(\d+)$/.exec(label.text);
+  // Only an H count is a subscript: a pseudo atom such as R1, and an alias such as CH3, keep their digits.
+  const m = label.plain ? null : /^(\D*H)(\d+)$/.exec(label.text);
   const parts: AtomLabelPart[] = [];
   if (label.mass) {
     parts.push({ text: label.mass, small: true, dy: `${(-SUP_EM).toFixed(1)}em` });
@@ -164,6 +165,8 @@ function displaySymbol(a: MolAtom, props: MolProp[]): string {
  * labelled, as Ketcher and Indigo draw it (CH3, CH2, CH). `bonds` and `props` are the atom's own.
  */
 function labelFor(a: MolAtom, bonds: MolBond[], props: MolProp[], version: 2000 | 3000, external: Map<string, number>, noImplicitH: boolean, externalCount?: Map<string, number>): AtomLabel | null {
+  // An alias replaces the label, as Ketcher draws it: its own text, no implicit H. An empty alias changes nothing.
+  if (a.alias) return { atom: a.id, at: [a.x, a.y], text: a.alias, charge: chargeText(a.charge), plain: true };
   const marks = atomMarks(a, props, version);
   const order = external.get(a.id) ?? 0;
   const h = noImplicitH ? 0 : hCount(a, bonds, order, marks);

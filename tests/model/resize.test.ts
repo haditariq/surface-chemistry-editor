@@ -144,3 +144,24 @@ describe('resizeFromHandle on the visible part of a shape', () => {
     expect(resizeFromHandle(node, 'e', [3, 0], false, undefined)).toEqual(resizeFromHandle(node, 'e', [3, 0], false));
   });
 });
+
+// The handle is drawn at handlePoint; resizeFromHandle must use the same visible box, or a drag that starts
+// on the handle moves the edges it should not (seen in Chromium, whose measured margins do not round evenly).
+describe('handle point and resize agree', () => {
+  const shape: TemplateNode = { id: 'a', templateId: 93, x: 0, y: 0, w: 3, h: 1 };
+  const insets = { left: 0, top: 0.019, right: 0.006, bottom: 0.038 };
+  it('a free corner drag along x from the handle point keeps the height and the top edge', async () => {
+    const { handlePoint } = await import('../../src/geometry/geometry');
+    const q = handlePoint(shape, 'se', insets);
+    const box = resizeFromHandle(shape, 'se', [q[0] + 1.6, q[1]], true, insets);
+    expect(box.h).toBeCloseTo(1, 9);
+    expect(box.y + box.h / 2).toBeCloseTo(0.5, 9);
+  });
+  it('a drop on the handle point it started from changes nothing', async () => {
+    const { handlePoint } = await import('../../src/geometry/geometry');
+    for (const h of ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'] as const) {
+      const box = resizeFromHandle(shape, h, handlePoint(shape, h, insets), false, insets);
+      expect([box.x, box.y, box.w, box.h].map((v) => Number(v.toFixed(9)))).toEqual([0, 0, 3, 1]);
+    }
+  });
+});

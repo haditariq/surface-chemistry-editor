@@ -22,15 +22,18 @@ export function alphaInsets(data: Uint8ClampedArray, w: number, h: number, thres
   return { left: round(x0 / w), top: round(y0 / h), right: round((w - 1 - x1) / w), bottom: round((h - 1 - y1) / h) };
 }
 
-/** The visible part of a shape in world units (centre and size; y points up). Without insets, the whole box. */
+/**
+ * The visible part of a shape in world units (centre and size; y points up). Without insets, the whole box.
+ * Not rounded: the handles are drawn here and resizeFromHandle computes the same box, so they must agree exactly.
+ */
 export function contentRect(node: Pick<TemplateNode, 'x' | 'y' | 'w' | 'h'>, insets: Insets | undefined): { x: number; y: number; w: number; h: number } {
   if (!insets) return { x: node.x, y: node.y, w: node.w, h: node.h };
   const w = node.w * (1 - insets.left - insets.right);
   const h = node.h * (1 - insets.top - insets.bottom);
   return {
-    x: round(node.x - node.w / 2 + node.w * insets.left + w / 2),
-    y: round(node.y + node.h / 2 - node.h * insets.top - h / 2),
-    w: round(w),
-    h: round(h),
+    x: node.x - node.w / 2 + node.w * insets.left + w / 2,
+    y: node.y + node.h / 2 - node.h * insets.top - h / 2,
+    w,
+    h,
   };
 }

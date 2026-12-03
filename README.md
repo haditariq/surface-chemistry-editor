@@ -88,7 +88,7 @@ Atom labels on the canvas and in `getSVG()` follow Indigo's rules:
 - **Hydrogens** are counted from the element, its charge, its radical electrons and its bonds, including
   bonds to shapes. A valence stored in the file takes precedence.
 - **Isotopes** show their mass number before the symbol (¹³C).
-- **Aliases** are kept in the file but not shown, as in Indigo's pictures: the atom keeps its own label.
+- **Aliases** are kept in the file and drawn as Ketcher draws them: a non-empty alias replaces the atom's label as plain text (no implicit H; digits are not subscripts). An empty alias changes nothing. Indigo's pictures (the server picture in Chemotion) still show the atom's own label.
 - **Radicals** show `:` (singlet), `•` (doublet) or `••` (triplet) after the symbol.
 - A bonded carbon has no label unless it has a charge, an isotope, a radical or an unusual valence.
 

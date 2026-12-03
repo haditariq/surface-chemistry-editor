@@ -93,3 +93,30 @@ describe('atom aliases', () => {
     expect(read(molfile(props)).unsupported).toContain('alias on a chemical atom');
   });
 });
+
+// Ketcher draws a non-empty alias in place of the atom's label, as plain text and without implicit H.
+describe('drawing atom aliases', () => {
+  const SUB = (d: string) => `<tspan font-size="70%" dy="0.3em">${d}</tspan>`;
+  /** SVG label markup by atom index (F 0, N 1, C 2, O 3; the alias goes on the C, atom 3 in the file). */
+  const labels = async (props: string[]) => {
+    const { exportSvg } = await import('../../src/io/svgExport');
+    const r = read(molfile(props));
+    expect(r.unsupported).toEqual([]);
+    return Object.fromEntries([...exportSvg(r.doc, new Map()).matchAll(/data-atom="(\d+)">(.*?)<\/text>/g)].map((m) => [m[1], m[2]]));
+  };
+  it('draws the alias text in place of the atom label', async () => {
+    expect(await labels(['A    3', 'Me'])).toEqual({ 0: 'F', 1: `NH${SUB('2')}`, 2: 'Me', 3: 'OH' });
+  });
+  it('keeps digits in an alias as plain text, not an H-count subscript', async () => {
+    expect((await labels(['A    3', 'CH3']))[2]).toBe('CH3');
+  });
+  it('draws an atom with an empty alias as usual', async () => {
+    expect((await labels(['A    3', '']))[2]).toBe(`CH${SUB('3')}`);
+  });
+  it('escapes an alias that looks like markup', async () => {
+    const { exportSvg } = await import('../../src/io/svgExport');
+    const svg = exportSvg(read(molfile(['A    3', '<b>x</b>'])).doc, new Map());
+    expect(svg).toContain('&lt;b&gt;x&lt;/b&gt;');
+    expect(svg).not.toContain('<b>');
+  });
+});
