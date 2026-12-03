@@ -169,19 +169,21 @@ test('dragging a shape across atom labels selects no text', async ({ page }) => 
   expect(selected).toBe('');
 });
 
-// Template 42 is a photo with wide transparent margins; template 95 (a bead) fills its box.
-const twoShapes = (() => {
+// Template 96 (a surface) is a thin bar in the middle of its box; template 95 (a bead) fills its box; template 42 is
+// a photo, saved here in an older, square box: it is drawn stretched to that box, in every browser.
+const threeShapes = (() => {
   const at = (x: number, s: string) => `${x.toFixed(4).padStart(10)}    0.0000    0.0000 ${s.padEnd(3)} 0  0  0  0  0  0  0  0  0  0  0  0`;
-  return ['', '  test', '', '  2  0  0  0  0  0  0  0  0  0999 V2000', at(0, 'R#'), at(4, 'R#'), 'M  END',
-    '> <PolymersList>', '0/42/2.00-2.00 1/95/2.00-2.00', '$$$$', ''].join('\n');
+  return ['', '  test', '', '  3  0  0  0  0  0  0  0  0  0999 V2000', at(0, 'R#'), at(4, 'R#'), at(8, 'R#'), 'M  END',
+    '> <PolymersList>', '0/96/1.00-2.00 1/95/2.00-2.00 2/42/2.00-2.00', '$$$$', ''].join('\n');
 })();
 
 test('the hover and selection boxes fit the visible part of a shape', async ({ page }) => {
   await openHost(page);
-  await call(page, 'setMolecule', twoShapes);
+  await call(page, 'setMolecule', threeShapes);
   const frame = page.frameLocator('#ed');
   const doc = await call<NativeDoc>(page, 'getDocument');
-  const [photo, bead] = [doc.templates.find((t) => t.x < 2)!, doc.templates.find((t) => t.x > 2)!];
+  const [photo, bead, stretched] = [doc.templates.find((t) => t.x < 2)!, doc.templates.find((t) => t.x > 2 && t.x < 6)!,
+    doc.templates.find((t) => t.x > 6)!];
   const boxes = async (id: string) => {
     const image = (await frame.locator(`[data-node="${id}"]`).boundingBox())!;
     await page.mouse.move(image.x + image.width / 2, image.y + image.height / 2);
@@ -191,12 +193,15 @@ test('the hover and selection boxes fit the visible part of a shape', async ({ p
     return { image, hover: (await frame.getByTestId('hover-node').boundingBox())! };
   };
   const p = await boxes(photo.id);
-  // The photo fills about the middle third of its box in height: the hover box is much lower, and inside the box.
+  // The bar fills about the middle quarter of its box in height: the hover box is much lower, and inside the box.
   expect(p.hover.height).toBeLessThan(p.image.height * 0.75);
   expect(p.hover.y).toBeGreaterThanOrEqual(p.image.y - 2);
   expect(p.hover.y + p.hover.height).toBeLessThanOrEqual(p.image.y + p.image.height + 2);
   const b = await boxes(bead.id);
   expect(b.hover.height).toBeGreaterThan(b.image.height * 0.9);
+  // The hover box follows what is drawn: the stretched photo fills its whole box.
+  const s = await boxes(stretched.id);
+  expect(s.hover.height).toBeGreaterThan(s.image.height * 0.9);
 
   // Selecting the photo: the tinted box fits too, and so do the resize handles.
   await page.mouse.click(p.image.x + p.image.width / 2, p.image.y + p.image.height / 2);
