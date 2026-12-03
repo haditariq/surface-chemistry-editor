@@ -1,6 +1,6 @@
 import { bondPrimitives } from '../geometry/bondShapes';
 import type { Prim } from '../geometry/bondShapes';
-import { bondDrawSegment, externalBondOrders } from '../geometry/geometry';
+import { bondDrawSegment, externalBondCounts, externalBondOrders } from '../geometry/geometry';
 import { atomLabelParts, moleculeDrawing, queryDrawing } from '../geometry/moleculeDrawing';
 import { SGROUP_TEXT_SCALE, sgroupDrawings } from '../geometry/sgroupDrawing';
 import type { Doc, Vec } from '../model/types';
@@ -71,7 +71,7 @@ export function exportSvg(doc: Doc, svgText: Map<number, string>, opts: { idPref
   const molecules: string[] = [];
   const noImplicitH = queryDrawing(doc.molecules);
   for (const m of doc.molecules ?? []) {
-    const { prims, labels: atomLabels, primBonds } = moleculeDrawing(m, doc.source?.version ?? 2000, externalBondOrders(doc, m), noImplicitH);
+    const { prims, labels: atomLabels, primBonds } = moleculeDrawing(m, doc.source?.version ?? 2000, externalBondOrders(doc, m), noImplicitH, externalBondCounts(doc, m));
     const bondSrc = new Map(m.bonds.map((b) => [b.id, b.src]));
     prims.forEach((p, i) => {
       const src = bondSrc.get(primBonds[i]);

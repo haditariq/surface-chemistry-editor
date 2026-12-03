@@ -159,15 +159,17 @@ function displaySymbol(a: MolAtom, props: MolProp[]): string {
 }
 
 /**
- * The label of atom `a`, or null when it is drawn bare: an uncharged carbon with a bond (in the molecule or to a
- * shape), no isotope or radical, and the H count its bonds imply. `bonds` and `props` are the atom's own.
+ * The label of atom `a`, or null when it is drawn bare: an uncharged carbon with two or more bonds (in the molecule
+ * or to shapes), no isotope or radical, and the H count its bonds imply. A carbon with one bond (terminal) is
+ * labelled, as Ketcher and Indigo draw it (CH3, CH2, CH). `bonds` and `props` are the atom's own.
  */
-function labelFor(a: MolAtom, bonds: MolBond[], props: MolProp[], version: 2000 | 3000, external: Map<string, number>, noImplicitH: boolean): AtomLabel | null {
+function labelFor(a: MolAtom, bonds: MolBond[], props: MolProp[], version: 2000 | 3000, external: Map<string, number>, noImplicitH: boolean, externalCount?: Map<string, number>): AtomLabel | null {
   const marks = atomMarks(a, props, version);
   const order = external.get(a.id) ?? 0;
   const h = noImplicitH ? 0 : hCount(a, bonds, order, marks);
   const radical = RADICAL[marks.radical ?? 0];
-  const bare = a.symbol === 'C' && a.charge === 0 && (bonds.length > 0 || external.has(a.id))
+  const degree = bonds.length + (externalCount?.get(a.id) ?? (external.has(a.id) ? 1 : 0));
+  const bare = a.symbol === 'C' && a.charge === 0 && degree >= 2
     && marks.mass === undefined && radical === undefined
     && (marks.valence === undefined || noImplicitH || h === hCount(a, bonds, order, {}));
   if (bare) return null;
@@ -179,10 +181,10 @@ function labelFor(a: MolAtom, bonds: MolBond[], props: MolProp[], version: 2000 
 }
 
 /** The label moleculeDrawing draws for one atom of m (null when bare or not in m); for shape–atom bond ends. */
-export function moleculeAtomLabel(m: Molecule, atomId: string, version: 2000 | 3000, external: Map<string, number>, noImplicitH = false): AtomLabel | null {
+export function moleculeAtomLabel(m: Molecule, atomId: string, version: 2000 | 3000, external: Map<string, number>, noImplicitH = false, externalCount?: Map<string, number>): AtomLabel | null {
   const a = m.atoms.find((x) => x.id === atomId);
   if (!a) return null;
-  return labelFor(a, m.bonds.filter((b) => b.a === atomId || b.b === atomId), m.props.filter((p) => p.atom === atomId), version, external, noImplicitH);
+  return labelFor(a, m.bonds.filter((b) => b.a === atomId || b.b === atomId), m.props.filter((p) => p.atom === atomId), version, external, noImplicitH, externalCount);
 }
 
 /**
@@ -193,9 +195,11 @@ export function moleculeAtomLabel(m: Molecule, atomId: string, version: 2000 | 3
  * `external` maps atom id -> summed order of the shape–atom bonds (Doc.bonds) ending on it (see
  * `externalBondOrders`); those count for implicit H, and an atom listed there is not isolated.
  * `noImplicitH` (see queryDrawing) draws every atom without implicit H.
+ * `externalCount` maps atom id -> number of those shape–atom bonds (see `externalBondCounts`); without it an atom
+ * in `external` counts one.
  * `primBonds[i]` is the id of the molecule bond that `prims[i]` draws (the SVG export tags each line with it).
  */
-export function moleculeDrawing(m: Molecule, version: 2000 | 3000 = 2000, external: Map<string, number> = new Map(), noImplicitH = false): { prims: Prim[]; labels: AtomLabel[]; primBonds: string[] } {
+export function moleculeDrawing(m: Molecule, version: 2000 | 3000 = 2000, external: Map<string, number> = new Map(), noImplicitH = false, externalCount?: Map<string, number>): { prims: Prim[]; labels: AtomLabel[]; primBonds: string[] } {
   const byId = new Map(m.atoms.map((a) => [a.id, a]));
   const bondsOf = new Map<string, MolBond[]>(m.atoms.map((a) => [a.id, []]));
   for (const b of m.bonds) { bondsOf.get(b.a)?.push(b); bondsOf.get(b.b)?.push(b); }
@@ -205,7 +209,7 @@ export function moleculeDrawing(m: Molecule, version: 2000 | 3000 = 2000, extern
   const labels: AtomLabel[] = [];
   const labelOf = new Map<string, AtomLabel>();
   for (const a of m.atoms) {
-    const l = labelFor(a, bondsOf.get(a.id)!, propsOf.get(a.id) ?? [], version, external, noImplicitH);
+    const l = labelFor(a, bondsOf.get(a.id)!, propsOf.get(a.id) ?? [], version, external, noImplicitH, externalCount);
     if (!l) continue;
     labelOf.set(a.id, l);
     labels.push(l);

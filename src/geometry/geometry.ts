@@ -66,13 +66,25 @@ export function externalBondOrders(doc: Doc, m: Molecule): Map<string, number> {
   return out;
 }
 
+/** Atom id -> number of shape–atom bonds (Doc.bonds) ending on that atom of m; whether a carbon is terminal. */
+export function externalBondCounts(doc: Doc, m: Molecule): Map<string, number> {
+  const ids = new Set(m.atoms.map((a) => a.id));
+  const out = new Map<string, number>();
+  for (const b of doc.bonds) {
+    for (const end of [b.from, b.to]) {
+      if (ids.has(end.node)) out.set(end.node, (out.get(end.node) ?? 0) + 1);
+    }
+  }
+  return out;
+}
+
 /**
  * Fraction of p->q an atom end gives up so the line stops at the edge of its label's box (0 for shapes and bare
  * atoms). The label comes from the same code moleculeDrawing uses, so canvas, export and hit-testing agree.
  */
 function atomGapT(doc: Doc, r: ResolvedEnd, p: Vec, q: Vec): number {
   if (r.kind !== 'atom') return 0;
-  const label = moleculeAtomLabel(r.molecule, r.atom.id, doc.source?.version ?? 2000, externalBondOrders(doc, r.molecule), queryDrawing(doc.molecules));
+  const label = moleculeAtomLabel(r.molecule, r.atom.id, doc.source?.version ?? 2000, externalBondOrders(doc, r.molecule), queryDrawing(doc.molecules), externalBondCounts(doc, r.molecule));
   const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
   if (!label || len === 0) return 0;
   return labelPull(labelPullback(label, [(q[0] - p[0]) / len, (q[1] - p[1]) / len]), len, false) / len;

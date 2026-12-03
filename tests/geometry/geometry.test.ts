@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { nodeRect, anchorWorld, worldToAnchor, visibleSegment, hitNode, hitBond, hitLabel, nodesInRect, bondDrawSegment, endWorld, resolveEnd, hitAtom, hitMolecule, moleculesInRect, docBounds, fitBounds, externalBondOrders } from '../../src/geometry/geometry';
+import { nodeRect, anchorWorld, worldToAnchor, visibleSegment, hitNode, hitBond, hitLabel, nodesInRect, bondDrawSegment, endWorld, resolveEnd, hitAtom, hitMolecule, moleculesInRect, docBounds, fitBounds, externalBondOrders, externalBondCounts } from '../../src/geometry/geometry';
 import { mixedDoc } from '../model/mixedDoc';
 import { bondPrimitives } from '../../src/geometry/bondShapes';
 import { BOND_TYPES } from '../../src/model/bondTypes';
@@ -167,6 +167,10 @@ describe('fit bounds, external bond orders and labelled shape–atom ends', () =
     const d = atomDoc([['o', 'O', 3, 0], ['c', 'C', 4, 0]], [sa('b1', 't', 'o'), sa('b2', 't', 'o', 'aromatic'), sa('b3', 't', 'c', 'dative')], [node('t', 0, 0)]);
     expect(externalBondOrders(d, d.molecules![0])).toEqual(new Map([['o', 2.5], ['c', 0]]));
   });
+  it('externalBondCounts counts shape–atom bonds per atom', () => {
+    const d = atomDoc([['o', 'O', 3, 0], ['c', 'C', 4, 0]], [sa('b1', 't', 'o'), sa('b2', 't', 'o', 'aromatic'), sa('b3', 't', 'c', 'dative')], [node('t', 0, 0)]);
+    expect(externalBondCounts(d, d.molecules![0])).toEqual(new Map([['o', 2], ['c', 1]]));
+  });
   it('shape–atom bond ends pull back to the label box at a labelled atom only', () => {
     const t = node('t', 0, 0, 1, 1);
     const withO = atomDoc([['o', 'O', 3, 0]], [sa('b', 't', 'o')], [t]);
@@ -176,8 +180,8 @@ describe('fit bounds, external bond orders and labelled shape–atom ends', () =
     const vs = visibleSegment(withO, withO.bonds[0])!;
     expect(vs[0][0]).toBeCloseTo(0.5, 9);
     expect(vs[1][0]).toBeCloseTo(2.705, 9);
-    const withC = atomDoc([['c', 'C', 3, 0]], [sa('b', 't', 'c')], [t]);
-    // Bonded to the shape, so the carbon is not isolated and has no label.
+    const withC = atomDoc([['c', 'C', 3, 0]], [sa('b', 't', 'c'), sa('b2', 't2', 'c')], [t, node('t2', 6, 0, 1, 1)]);
+    // Bonded to two shapes, so the carbon is neither isolated nor terminal and has no label.
     expect(bondDrawSegment(withC, withC.bonds[0])).toEqual([[0, 0], [3, 0]]);
   });
 });

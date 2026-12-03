@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import type { Catalog } from '../catalog/catalog';
-import { bondDrawSegment, externalBondOrders, visibleSegment } from '../geometry/geometry';
+import { bondDrawSegment, externalBondCounts, externalBondOrders, visibleSegment } from '../geometry/geometry';
 import { moleculeDrawing, queryDrawing } from '../geometry/moleculeDrawing';
 import type { Action } from '../model/reducer';
 import type { Doc, Selection } from '../model/types';
@@ -98,7 +98,7 @@ export function Canvas({ doc: committedDoc, catalog, selection, viewport, labelS
   const molecules = useMemo(() => {
     const noImplicitH = queryDrawing(doc.molecules);
     return (doc.molecules ?? []).map((m) => ({
-      m, drawing: moleculeDrawing(m, doc.source?.version ?? 2000, externalBondOrders(doc, m), noImplicitH),
+      m, drawing: moleculeDrawing(m, doc.source?.version ?? 2000, externalBondOrders(doc, m), noImplicitH, externalBondCounts(doc, m)),
     }));
   }, [doc]);
   const sgroups = useMemo(() => sgroupDrawings(doc), [doc]);

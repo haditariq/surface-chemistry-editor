@@ -14,9 +14,34 @@ const ammonium = mol([atom('n', 'N', 0, 0, 1)]);
 const methane = mol([atom('c', 'C', 0, 0)]);
 
 describe('moleculeDrawing', () => {
-  it('labels O as OH in ethanol and leaves carbons bare', () => {
+  it('labels O as OH and the end carbon as CH3 in ethanol, and leaves the middle carbon bare', () => {
     const { labels } = moleculeDrawing(ethanol);
-    expect(labels).toEqual([{ atom: 'o', at: [2, 0], text: 'OH', charge: '' }]);
+    expect(labels).toEqual([{ atom: 'c1', at: [0, 0], text: 'CH3', charge: '' }, { atom: 'o', at: [2, 0], text: 'OH', charge: '' }]);
+  });
+  // Ketcher and Indigo label a carbon with one bond (a terminal carbon), as Chemotion shows it.
+  describe('terminal carbons', () => {
+    const texts = (m: Molecule, ext = new Map<string, number>(), noH = false, count?: Map<string, number>) =>
+      Object.fromEntries(moleculeDrawing(m, 2000, ext, noH, count).labels.map((l) => [l.atom, l.text]));
+    it('labels both methyls of an isopropyl group CH3 and leaves the CH bare', () => {
+      const ipr = mol([atom('r', 'C', 0, 0), atom('ch', 'C', 1, 0), atom('m1', 'C', 1.5, 0.87), atom('m2', 'C', 1.5, -0.87)],
+        [molBond('b1', 'r', 'ch'), molBond('b2', 'ch', 'm1'), molBond('b3', 'ch', 'm2')]);
+      expect(texts(ipr)).toEqual({ r: 'CH3', m1: 'CH3', m2: 'CH3' });
+    });
+    it('labels a terminal carbon on a double bond CH2 and on a triple bond CH', () => {
+      expect(texts(mol([atom('a', 'C', 0, 0), atom('o', 'O', 1, 0)], [molBond('b', 'a', 'o', 2)]))).toEqual({ a: 'CH2', o: 'O' });
+      expect(texts(mol([atom('a', 'C', 0, 0), atom('n', 'N', 1, 0)], [molBond('b', 'a', 'n', 3)]))).toEqual({ a: 'CH', n: 'N' });
+    });
+    it('counts a bond to a shape: one molecule bond plus one shape bond is not terminal', () => {
+      const c = mol([atom('c', 'C', 0, 0), atom('o', 'O', 1, 0)], [molBond('b', 'c', 'o')]);
+      expect(texts(c, new Map([['c', 1]]))).toEqual({ o: 'OH' });
+    });
+    it('a carbon bonded to two shapes and nothing else is not terminal', () => {
+      expect(texts(mol([atom('c', 'C', 0, 0)]), new Map([['c', 2]]), false, new Map([['c', 2]]))).toEqual({});
+    });
+    it('draws a terminal carbon as C without H in a query drawing', () => {
+      const ipr = mol([atom('a', 'C', 0, 0), atom('b', 'C', 1, 0), atom('c', 'C', 2, 0)], [molBond('b1', 'a', 'b'), molBond('b2', 'b', 'c')]);
+      expect(texts(ipr, new Map(), true)).toEqual({ a: 'C', c: 'C' });
+    });
   });
   it('shows NH4+ for ammonium and an isolated C as CH4', () => {
     expect(moleculeDrawing(ammonium).labels[0]).toMatchObject({ text: 'NH4', charge: '+' });
@@ -28,7 +53,9 @@ describe('moleculeDrawing', () => {
     expect(line.at(-1)!.a).toEqual([1, 0]);
     expect(line.at(-1)!.b[0]).toBeCloseTo(1.705, 9);
     expect(line.at(-1)!.b[1]).toBeCloseTo(0, 9);
-    expect(line[0]).toMatchObject({ a: [0, 0], b: [1, 0] });
+    // c1 is a terminal CH3 (pulled back), c2 is bare (not pulled back)
+    expect(line[0].a[0]).toBeGreaterThan(0);
+    expect(line[0].b).toEqual([1, 0]);
   });
   it('adjusts valence by the charge: C loses |q|, N/P/S/O gain +q, N/O/S/P lose |q|', () => {
     expect(moleculeDrawing(mol([atom('c', 'C', 0, 0, 1)])).labels[0]).toMatchObject({ text: 'CH3', charge: '+' });
@@ -55,18 +82,19 @@ describe('moleculeDrawing', () => {
   });
   it('bonds to shapes (external) count for implicit H and make an atom non-isolated', () => {
     const o = mol([atom('c', 'C', 0, 0), atom('o', 'O', 1, 0)], [molBond('b', 'c', 'o')]);
-    expect(moleculeDrawing(o, 2000, new Map([['o', 1]])).labels).toEqual([{ atom: 'o', at: [1, 0], text: 'O', charge: '' }]);
-    expect(moleculeDrawing(mol([atom('c', 'C', 0, 0)]), 2000, new Map([['c', 1]])).labels).toEqual([]);
-    // an external bond of order 0 (dative) still makes the atom non-isolated
-    expect(moleculeDrawing(mol([atom('c', 'C', 0, 0)]), 2000, new Map([['c', 0]])).labels).toEqual([]);
+    expect(moleculeDrawing(o, 2000, new Map([['o', 1]])).labels.filter((l) => l.atom === 'o')).toEqual([{ atom: 'o', at: [1, 0], text: 'O', charge: '' }]);
+    // a carbon whose only bond goes to a shape is terminal, as the R# it is saved as makes it in Ketcher
+    expect(moleculeDrawing(mol([atom('c', 'C', 0, 0)]), 2000, new Map([['c', 1]])).labels.map((l) => l.text)).toEqual(['CH3']);
+    // an external bond of order 0 (dative) still makes the atom non-isolated (CH4, not an isolated C)
+    expect(moleculeDrawing(mol([atom('c', 'C', 0, 0)]), 2000, new Map([['c', 0]])).labels.map((l) => l.text)).toEqual(['CH4']);
   });
   it('counts aromatic bonds as 1.5 and floors the sum', () => {
     // N with two aromatic bonds: 3 − floor(3) = 0 H (pyridine N)
     const m = mol([atom('x', 'C', -1, 0), atom('n', 'N', 0, 0), atom('y', 'C', 1, 0)], [molBond('b1', 'x', 'n', 4), molBond('b2', 'n', 'y', 4)]);
-    expect(moleculeDrawing(m).labels).toEqual([{ atom: 'n', at: [0, 0], text: 'N', charge: '' }]);
+    expect(moleculeDrawing(m).labels.filter((l) => l.atom === 'n')).toEqual([{ atom: 'n', at: [0, 0], text: 'N', charge: '' }]);
     // C=O: O has no H
     const co = mol([atom('c', 'C', 0, 0), atom('o', 'O', 1, 0)], [molBond('b', 'c', 'o', 2)]);
-    expect(moleculeDrawing(co).labels[0].text).toBe('O');
+    expect(moleculeDrawing(co).labels.find((l) => l.atom === 'o')!.text).toBe('O');
   });
   it('draws the bond type by version and falls back to single', () => {
     const two = (code: number, stereo: number) => mol([atom('a', 'C', 0, 0), atom('b', 'C', 1, 0)], [molBond('b', 'a', 'b', code, stereo)]);
@@ -74,7 +102,8 @@ describe('moleculeDrawing', () => {
     // stereo 6 is a V2000 down wedge (7 hashes); cfg 3 in V3000
     expect(moleculeDrawing(two(1, 6)).prims).toHaveLength(7);
     expect(moleculeDrawing(two(1, 3), 3000).prims).toHaveLength(7);
-    expect(moleculeDrawing(two(42, 0)).prims).toEqual([{ kind: 'line', a: [0, 0], b: [1, 0] }]);
+    // both terminal CH3 labels pull the ends back, so check the kind only
+    expect(moleculeDrawing(two(42, 0)).prims).toMatchObject([{ kind: 'line' }]);
   });
 });
 
@@ -104,8 +133,9 @@ describe('label-box pull-back', () => {
   const hw = (2 * 0.6 * em + 2 * 0.6 * 0.7 * em) / 2 + 0.1;
   const hh = 0.5 * em + 0.1;
   const nh2 = mol(
-    [atom('cl', 'C', -1, 0), atom('n', 'N', 0, 0, 1), atom('cu', 'C', 0, 1)],
-    [molBond('h', 'cl', 'n'), molBond('v', 'n', 'cu')],
+    // cl and cu get a second neighbour each so they stay bare (not terminal)
+    [atom('cl', 'C', -1, 0), atom('n', 'N', 0, 0, 1), atom('cu', 'C', 0, 1), atom('xl', 'C', -2, 0), atom('xu', 'C', 0, 2)],
+    [molBond('h', 'cl', 'n'), molBond('v', 'n', 'cu'), molBond('x1', 'cl', 'xl'), molBond('x2', 'cu', 'xu')],
   );
   it('labelPullback is the distance to the label box edge along dir', () => {
     const l = { atom: 'n', at: [0, 0] as [number, number], text: 'NH2', charge: '+' };
@@ -115,7 +145,7 @@ describe('label-box pull-back', () => {
   });
   it('a horizontal bond stops beyond the + of NH2+, a vertical one at the half-height', () => {
     const { labels, prims } = moleculeDrawing(nh2);
-    expect(labels).toEqual([{ atom: 'n', at: [0, 0], text: 'NH2', charge: '+' }]);
+    expect(labels.filter((l) => l.atom === 'n')).toEqual([{ atom: 'n', at: [0, 0], text: 'NH2', charge: '+' }]);
     const [h, v] = prims as Array<{ a: [number, number]; b: [number, number] }>;
     expect(h.a).toEqual([-1, 0]);
     expect(-h.b[0]).toBeGreaterThanOrEqual(hw - 1e-9);

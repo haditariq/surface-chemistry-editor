@@ -282,7 +282,8 @@ describe('implicit H in drawings with query features, as Indigo draws them', () 
   // N–O is drawn NH and OH in an ordinary drawing; Indigo leaves out every implicit H once the drawing has a query.
   const labels = (text: string) => [...exportSvg(open(text), new Map()).matchAll(/data-atom="\d+">([^<]*)</g)].map((m) => m[1]).sort();
   it('an ordinary drawing shows them', () => {
-    expect(labels(v2([], 'S'))).toEqual(['F', 'NH', 'OH', 'S']);
+    // the terminal C is CH3 (captured up to its subscript, like NH2)
+    expect(labels(v2([], 'S'))).toEqual(['CH', 'F', 'NH', 'OH', 'S']);
   });
   it.each([
     ['atom A', v2([], 'A')], ['atom Q', v2([], 'Q')], ['atom X', v2([], 'X')],
