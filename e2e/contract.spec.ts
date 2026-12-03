@@ -25,18 +25,33 @@ test('setMolecule(sample731) -> getMolfile keeps the polymer list', async ({ pag
   expect(await call<boolean>(page, 'isEmpty')).toBe(false);
 });
 
-test('setMolecule("garbage") resolves and getMolfile returns a valid empty molfile', async ({ page }) => {
+test('setMolecule("garbage") keeps the text unchanged instead of a blank drawing that a save would write over it', async ({ page }) => {
   await openHost(page);
   await call(page, 'setMolecule', sample731);
   await call(page, 'setMolecule', 'garbage');
-  const mol = await call<string>(page, 'getMolfile');
-  expect(mol).toContain('M  END');
-  expect(mol).toMatch(/V2000/);
-  expect(await call<boolean>(page, 'isEmpty')).toBe(true);
+  expect(await call<string>(page, 'getMolfile')).toBe('garbage');
+  expect(await call<string>(page, 'getSVG')).toBe('');
+  expect(await call<boolean>(page, 'isEmpty')).toBe(false);
+  await expect(page.frameLocator('#ed').getByRole('alert')).toContainText('could not be read completely');
 });
 
-test('molfile with real atoms is protected: shown as notice, returned unchanged, no SVG', async ({ page }) => {
-  const mixed = readFileSync('tests/fixtures/mixed_atoms_v3000.mol', 'utf8');
+test('setMolecule fits the view so every loaded shape is visible', async ({ page }) => {
+  await openHost(page);
+  await call(page, 'setMolecule', sample731);
+  const frame = page.frameLocator('#ed');
+  await expect(frame.locator('image[data-node]')).toHaveCount(2);
+  // Both rects are measured inside the iframe, so they share one coordinate system.
+  const canvas = await frame.getByTestId('canvas').evaluate((e) => e.getBoundingClientRect().toJSON());
+  for (const box of await frame.locator('image[data-node]').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()))) {
+    expect(box.left).toBeGreaterThanOrEqual(canvas.left - 1);
+    expect(box.top).toBeGreaterThanOrEqual(canvas.top - 1);
+    expect(box.right).toBeLessThanOrEqual(canvas.right + 1);
+    expect(box.bottom).toBeLessThanOrEqual(canvas.bottom + 1);
+  }
+});
+
+test('molfile with unsupported features is protected: shown as notice, returned unchanged, no SVG', async ({ page }) => {
+  const mixed = readFileSync('tests/fixtures/mixed_atoms_v2000.mol', 'utf8').replace('M  END', 'M  STY  1   1 SUP\nM  END');
   await openHost(page);
   await call(page, 'setMolecule', mixed);
   expect(await call<string>(page, 'getMolfile')).toBe(mixed);
@@ -50,12 +65,38 @@ test('molfile with real atoms is protected: shown as notice, returned unchanged,
   await expect(frame.getByRole('alert')).toHaveCount(0);
 });
 
-test('getSVG resolves with the title and 2 images', async ({ page }) => {
+test('mixed molfile with shapes and real atoms opens without protection', async ({ page }) => {
+  await openHost(page);
+  await call(page, 'setMolecule', readFileSync('tests/fixtures/mixed_atoms_v2000.mol', 'utf8'));
+  expect(await call<boolean>(page, 'isEmpty')).toBe(false);
+  await expect(page.frameLocator('#ed').getByRole('alert')).toHaveCount(0);
+});
+
+test('getSVG resolves with the title and one drawn picture per shape', async ({ page }) => {
   await openHost(page);
   await call(page, 'setMolecule', sample731);
   const svg = await call<string>(page, 'getSVG');
   expect(svg).toContain('<title>epam-ketcher-ssc</title>');
-  expect(svg.match(/<image /g)).toHaveLength(2);
+  expect(svg.match(/<use /g)).toHaveLength(2);
+});
+
+// Template 42 embeds a 1000 px photo (about 900 kB). Two of them must not make a picture of several MB.
+test('getSVG sends photos at most 300 px and each shape picture once', async ({ page }) => {
+  const at = (x: number, s: string) => `${x.toFixed(4).padStart(10)}    0.0000    0.0000 ${s.padEnd(3)} 0  0  0  0  0  0  0  0  0  0  0  0`;
+  const mol = ['', '  test', '', '  2  0  0  0  0  0  0  0  0  0999 V2000', at(0, 'R#'), at(4, 'R#'), 'M  END',
+    '> <PolymersList>', '0/42/2.00-2.00 1/42/2.00-2.00', '$$$$', ''].join('\n');
+  await openHost(page);
+  await call(page, 'setMolecule', mol);
+  const svg = await call<string>(page, 'getSVG');
+  expect(svg.match(/<use /g)).toHaveLength(2);
+  const pictures = [...svg.matchAll(/data:image\/svg\+xml;base64,([^"]+)/g)].map((m) => Buffer.from(m[1], 'base64').toString('utf8'));
+  expect(pictures).toHaveLength(1);
+  const photos = [...pictures[0].matchAll(/data:image\/png;base64,([^"]+)/g)].map((m) => Buffer.from(m[1].replace(/&#1[03];|\s/g, ''), 'base64'));
+  expect(photos).toHaveLength(1);
+  const [w, h] = [photos[0].readUInt32BE(16), photos[0].readUInt32BE(20)];
+  expect(Math.max(w, h)).toBeLessThanOrEqual(300);
+  expect(Math.max(w, h)).toBeGreaterThanOrEqual(200);
+  expect(svg.length).toBeLessThan(300_000);
 });
 
 test('subscribe fires on change and unsubscribes', async ({ page }) => {

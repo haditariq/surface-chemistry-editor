@@ -10,7 +10,7 @@ describe('selection across undo/redo', () => {
     let s = initialEditorState();
     s = add(s, 'a', 0);
     s = add(s, 'b', 3);
-    s = editorReducer(s, { type: 'setSelection', selection: { nodes: ['a', 'b'], bonds: [], labels: [] } });
+    s = editorReducer(s, { type: 'setSelection', selection: { nodes: ['a', 'b'], bonds: [], labels: [], molecules: [] } });
     s = editorReducer(s, { type: 'undo' }); // b disappears
     expect(s.selection.nodes).toEqual(['a']);
     s = editorReducer(s, { type: 'redo' });
@@ -20,7 +20,7 @@ describe('selection across undo/redo', () => {
     let s = initialEditorState();
     s = add(s, 'a', 0);
     s = editorReducer(s, { type: 'doc', action: { type: 'moveNodes', ids: ['a'], delta: [1, 0] } });
-    s = editorReducer(s, { type: 'setSelection', selection: { nodes: ['a'], bonds: [], labels: [] } });
+    s = editorReducer(s, { type: 'setSelection', selection: { nodes: ['a'], bonds: [], labels: [], molecules: [] } });
     s = editorReducer(s, { type: 'undo' });
     expect(s.selection.nodes).toEqual(['a']);
   });

@@ -1,0 +1,23 @@
+
+  -INDIGO-12010012002D
+
+  0  0  0  0  0  0  0  0  0  0  0 V3000
+M  V30 BEGIN CTAB
+M  V30 COUNTS 2 1 0 0 0
+M  V30 BEGIN ATOM
+M  V30 1 R# 3.0 -2.5 0.0 0
+M  V30 2 R# 3.1 1.0 0.0 0
+M  V30 END ATOM
+M  V30 BEGIN BOND
+M  V30 1 1 1 2
+M  V30 END BOND
+M  V30 END CTAB
+M  END
+
+> <PolymersList>
+0/94/1.00-3.00 1/8/1.00-2.00
+> <TextNode>
+1#c9m2xv#t_8_1#{"blocks":[{"key":"c9m2xv","text":"Cap M","type":"unstyled","depth":0,"inlineStyleRanges":[{"style":"fontsize-12","offset":0,"length":5}],"entityRanges":[],"data":{"fontSize":12}}],"entityMap":{}}
+0#g1s7nd#t_94_0#{"blocks":[{"key":"g1s7nd","text":"Base N","type":"unstyled","depth":0,"inlineStyleRanges":[{"style":"fontsize-12","offset":0,"length":6}],"entityRanges":[],"data":{"fontSize":12}}],"entityMap":{}}
+> </TextNode>
+$$$$

@@ -24,9 +24,13 @@ export function initialEditorState(): EditorState {
 
 function keepExisting(s: Selection, doc: Doc): Selection {
   const has = (list: Array<{ id: string }>) => new Set(list.map((x) => x.id));
-  const nodes = has(doc.templates); const bonds = has(doc.bonds); const labels = has(doc.labels);
-  const next = { nodes: s.nodes.filter((i) => nodes.has(i)), bonds: s.bonds.filter((i) => bonds.has(i)), labels: s.labels.filter((i) => labels.has(i)) };
-  return next.nodes.length === s.nodes.length && next.bonds.length === s.bonds.length && next.labels.length === s.labels.length ? s : next;
+  const nodes = has(doc.templates); const bonds = has(doc.bonds); const labels = has(doc.labels); const molecules = has(doc.molecules ?? []);
+  const next = {
+    nodes: s.nodes.filter((i) => nodes.has(i)), bonds: s.bonds.filter((i) => bonds.has(i)), labels: s.labels.filter((i) => labels.has(i)),
+    molecules: s.molecules.filter((i) => molecules.has(i)),
+  };
+  return next.nodes.length === s.nodes.length && next.bonds.length === s.bonds.length && next.labels.length === s.labels.length
+    && next.molecules.length === s.molecules.length ? s : next;
 }
 
 export function editorReducer(state: EditorState, a: EditorAction): EditorState {

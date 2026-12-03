@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import type { Catalog } from '../catalog/catalog';
-import { bondDrawSegment, visibleSegment } from '../geometry/geometry';
+import { bondDrawSegment, externalBondOrders, visibleSegment } from '../geometry/geometry';
+import { moleculeDrawing, queryDrawing } from '../geometry/moleculeDrawing';
 import type { Action } from '../model/reducer';
 import type { Doc, Selection } from '../model/types';
 import type { Tool } from '../ui/editorState';
@@ -10,11 +11,15 @@ import type { ContextTarget } from './usePointerTools';
 import { spaceBelongsToControl } from '../ui/focus';
 import { cursorFor } from './gestures';
 import type { Hover } from './gestures';
-import { BondHighlight, HOVER, LabelHighlight, NodeHandles, NodeHover, NodeSelection, SELECTED } from './highlights';
+import { AtomHover, BondHighlight, HOVER, LabelHighlight, NodeHandles, NodeHover, NodeSelection, SELECTED } from './highlights';
+import { MoleculeView } from './MoleculeView';
+import { SGroupView } from './SGroupView';
+import { sgroupDrawings } from '../geometry/sgroupDrawing';
 import { BondView } from './BondView';
 import { LabelView } from './LabelView';
 import type { LabelSizes } from './LabelView';
 import { TemplateNodeView } from './TemplateNode';
+import { useContentInsets } from './useContentInsets';
 import type { Viewport } from './useViewport';
 
 export function Canvas({ doc: committedDoc, catalog, selection, viewport, labelSizes, tool, dispatch, setSelection, onEditLabel, onReplaceShape, onTextMiss, onContextMenu, onStatus, hiddenLabelNode }: {
@@ -27,12 +32,15 @@ export function Canvas({ doc: committedDoc, catalog, selection, viewport, labelS
   onStatus?(s: { hover: Hover | null; bondDragging: boolean }): void;
 }) {
   const { svgRef, scale, toScreen, zoomAt, panBy } = viewport;
+  const contentInsets = useContentInsets();
+  const insetsOf = (n: Doc['templates'][number]) => (tools?.resizing?.id === n.id
+    ? tools.resizing.insets : contentInsets(catalog?.byId.get(n.templateId)?.url, n.w, n.h));
   const [spaceDown, setSpaceDown] = useState(false);
   const [panning, setPanning] = useState(false);
   const last = useRef<[number, number] | null>(null);
   const viewportRef = useRef(viewport);
   viewportRef.current = viewport;
-  const tools = usePointerTools({ doc: committedDoc, tool, selection, viewport, labelSizes, dispatch, setSelection, onEditLabel, onReplaceShape, onTextMiss, onContextMenu });
+  const tools = usePointerTools({ doc: committedDoc, tool, selection, viewport, labelSizes, insetsOf, dispatch, setSelection, onEditLabel, onReplaceShape, onTextMiss, onContextMenu });
   // While dragging, the preview doc is drawn; history only changes on release.
   const doc = tools.preview ?? committedDoc;
 
@@ -86,7 +94,17 @@ export function Canvas({ doc: committedDoc, catalog, selection, viewport, labelS
     const seg = bondDrawSegment(doc, b);
     return seg ? [{ b, seg }] : [];
   });
+  // Labels and implicit H depend on the shape–atom bonds, so the drawings are rebuilt per doc (and per drag preview).
+  const molecules = useMemo(() => {
+    const noImplicitH = queryDrawing(doc.molecules);
+    return (doc.molecules ?? []).map((m) => ({
+      m, drawing: moleculeDrawing(m, doc.source?.version ?? 2000, externalBondOrders(doc, m), noImplicitH),
+    }));
+  }, [doc]);
+  const sgroups = useMemo(() => sgroupDrawings(doc), [doc]);
   const hover = tools.hover;
+  const hoverAtom = hover?.kind === 'atom'
+    ? (doc.molecules ?? []).flatMap((m) => m.atoms).find((a) => a.id === hover.id) : undefined;
   // A handle hover keeps its shape hovered so the handles do not vanish on the way to them.
   const hoverNode = hover?.kind === 'node' || hover?.kind === 'handle' ? doc.templates.find((t) => t.id === hover.id) : undefined;
   const handlesOwnedBySelection = !!hoverNode && selection.nodes.length === 1 && selection.nodes[0] === hoverNode.id;
@@ -95,7 +113,7 @@ export function Canvas({ doc: committedDoc, catalog, selection, viewport, labelS
   const bondDragging = !!tools.bondDrag;
   useEffect(() => { onStatus?.({ hover, bondDragging }); }, [hover, bondDragging, onStatus]);
   const sel = {
-    nodes: new Set(selection.nodes), bonds: new Set(selection.bonds), labels: new Set(selection.labels),
+    nodes: new Set(selection.nodes), bonds: new Set(selection.bonds), labels: new Set(selection.labels), molecules: new Set(selection.molecules),
   };
 
   return (
@@ -117,6 +135,12 @@ export function Canvas({ doc: committedDoc, catalog, selection, viewport, labelS
         {bonds.map(({ b, seg }) => (
           <BondView key={b.id} bond={b} seg={seg} scale={scale} toScreen={toScreen} />
         ))}
+      </g>
+      <g data-layer="molecules">
+        {molecules.map(({ m, drawing }) => (
+          <MoleculeView key={m.id} molecule={m} drawing={drawing} scale={scale} toScreen={toScreen} selected={sel.molecules.has(m.id)} />
+        ))}
+        <SGroupView drawings={sgroups} scale={scale} toScreen={toScreen} />
       </g>
       <g>
         {doc.templates.map((n) => (
@@ -142,15 +166,16 @@ export function Canvas({ doc: committedDoc, catalog, selection, viewport, labelS
       <g pointerEvents="none">
         {doc.templates.filter((n) => sel.nodes.has(n.id)).map((n) => (
           <NodeSelection key={n.id} node={n} scale={scale} toScreen={toScreen}
-            handles={tool.kind === 'select' && selection.nodes.length === 1} />
+            handles={tool.kind === 'select' && selection.nodes.length === 1} insets={insetsOf(n)} />
         ))}
         {/* Drawn after the selection so the bond-drag target stays visible on a selected shape. */}
         {hoverNode && (tools.bondDrag || !sel.nodes.has(hoverNode.id)) && (
-          <NodeHover node={hoverNode} scale={scale} toScreen={toScreen} handles={hoverHandles} />
+          <NodeHover node={hoverNode} scale={scale} toScreen={toScreen} handles={hoverHandles} insets={insetsOf(hoverNode)} />
         )}
+        {hoverAtom && <AtomHover at={[hoverAtom.x, hoverAtom.y]} scale={scale} toScreen={toScreen} />}
         {/* A hovered shape that is selected among several has no selection handles of its own. */}
         {hoverNode && hoverHandles && sel.nodes.has(hoverNode.id) && !handlesOwnedBySelection && (
-          <NodeHandles node={hoverNode} toScreen={toScreen} />
+          <NodeHandles node={hoverNode} toScreen={toScreen} insets={insetsOf(hoverNode)} />
         )}
       </g>
       {tools.bondDrag && tool.kind === 'bond' && (

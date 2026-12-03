@@ -1,0 +1,22 @@
+Surface Chemistry Editor
+========================
+
+The editor's source code is licensed under the MIT License (see LICENSE).
+
+Shape images and shape catalog
+------------------------------
+The following files come from Chemotion ELN (https://github.com/ComPlat/chemotion_ELN)
+and are licensed under the GNU Affero General Public License, version 3 or (at your
+option) any later version (see LICENSE-AGPL-3.0.txt):
+
+  public/polymerShapes/basic/*.svg
+  public/polymerShapes/semantic/*.svg
+  public/catalog/surfaceChemistryShapes.json
+
+In a build or release they are the files under polymerShapes/ and
+catalog/surfaceChemistryShapes.json. Copyright is held by the Chemotion ELN authors
+at the Karlsruhe Institute of Technology; see the licence section of the Chemotion ELN
+README. The files are copied unchanged (scripts/sync-templates.mjs).
+
+The MIT License does not apply to these files. Anyone who redistributes or modifies
+them, alone or as part of this editor, must follow the terms of the AGPL.

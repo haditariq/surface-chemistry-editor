@@ -18,6 +18,9 @@ describe('menuItems', () => {
     expect(items.find((i) => i.bondType === 'double')!.id).toBe('bond:double');
     expect(items[items.length - 1].id).toBe('delete');
   });
+  it('a locked molecule offers Delete only', () => {
+    expect(ids('molecule')).toEqual(['delete']);
+  });
   it('empty canvas has only paste-free items', () => {
     expect(menuItems('empty').map((i) => i.label)).toEqual(['Select all', 'Fit', 'Open…', 'Save…']);
     expect(menuItems('empty').map((i) => i.shortcut)).toEqual(['Ctrl+A', 'F', 'Ctrl+O', 'Ctrl+S']);

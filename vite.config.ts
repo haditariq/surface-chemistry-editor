@@ -1,8 +1,9 @@
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { resolveVersion } from './scripts/version';
 
 const TYPES: Record<string, string> = { '.html': 'text/html', '.mol': 'text/plain', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
 
@@ -25,4 +26,13 @@ function serveHostPage(): Plugin {
   };
 }
 
-export default defineConfig({ base: './', plugins: [react(), serveHostPage()] });
+// The dev server is always a development version; a build is one only with SSC_CHANNEL=development.
+export default defineConfig(({ command }) => {
+  const channel = command === 'serve' ? 'development' : process.env.SSC_CHANNEL || 'production';
+  const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+  return {
+    base: './',
+    plugins: [react(), serveHostPage()],
+    define: { __SSC_VERSION__: JSON.stringify(resolveVersion(pkg, channel, new Date())) },
+  };
+});

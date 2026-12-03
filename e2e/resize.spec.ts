@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
-const SHOTS = '/home/haditariq/.claude/tasks/ssc-editor/sdd';
+const SHOTS = 'test-results/shots';
 
 // Shape 93 is 3 x 1, shape 2 is 2 x 1. The bond runs edge to edge; the label sits right of the first shape.
 const NATIVE = {
@@ -28,7 +28,8 @@ async function openDrawing(page: Page) {
   await page.goto('/index.html');
   await page.waitForFunction(() => !!(window as any).surfaceEditor);
   await page.evaluate((d) => (window as any).surfaceEditor.setDocument(d), NATIVE);
-  await page.getByTitle('Fit').click();
+  await page.getByRole('button', { name: 'Zoom' }).click();
+  await page.getByRole('menuitem', { name: 'Fit (F)' }).click();
   await expect(page.locator('[data-node="a"]')).toBeVisible();
   await page.waitForFunction(() => document.querySelector('[data-node="a"]')?.getAttribute('href'));
 }

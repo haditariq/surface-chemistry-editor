@@ -21,9 +21,10 @@ export function LabelView({ label, at, scale, sizes }: {
     return () => { map.delete(label.id); };
   }, [label.id, label.runs, scale, sizes]);
   const k = scale / 40;
+  // xmlSpace as in the SVG export: a collapsed space has no characters, so its run's dy would be ignored.
   return (
     <text ref={ref} data-label={label.id} x={at[0]} y={at[1]} fontFamily="Arial" fontSize={`${13 * k}px`}
-      dominantBaseline="central" fill="#000000" style={{ userSelect: 'none' }}>
+      dominantBaseline="central" fill="#000000" xmlSpace="preserve" style={{ userSelect: 'none' }}>
       {labelSvgParts(label.runs, k).map((p, i) => <tspan key={i} {...toJsxAttrs(p.attrs)}>{p.text}</tspan>)}
     </text>
   );

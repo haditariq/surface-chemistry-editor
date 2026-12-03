@@ -1,0 +1,44 @@
+name: Release
+
+# Pushing a tag like v1.0.0 builds surface-chemistry-editor-standalone-<version>.zip
+# and attaches it to a GitHub release for that tag.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Tag must match package.json version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $version" >&2
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: scripts/release.sh
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # standalone.zip is the stable name hosts download (…/releases/download/<tag>/standalone.zip);
+        # the versioned zip is the same file. Notes come from .github/release-notes/<tag>.md when present.
+        run: |
+          versioned="release/surface-chemistry-editor-standalone-${GITHUB_REF_NAME#v}.zip"
+          cp "$versioned" release/standalone.zip
+          (cd release && sha256sum standalone.zip "$(basename "$versioned")" > SHA256SUMS.txt)
+          notes=".github/release-notes/$GITHUB_REF_NAME.md"
+          if [ -f "$notes" ]; then notes_args=(--notes-file "$notes"); else notes_args=(--generate-notes); fi
+          gh release create "$GITHUB_REF_NAME" release/standalone.zip "$versioned" release/SHA256SUMS.txt \
+            --title "$GITHUB_REF_NAME" "${notes_args[@]}"

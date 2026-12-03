@@ -1,13 +1,18 @@
 import type { Catalog } from '../catalog/catalog';
-import { foreignAtomsMessage } from '../io/fileIO';
+import { damagedMessage, unsupportedMessage } from '../io/fileIO';
 import { readMolfile } from '../io/molfileReader';
 import { writeMolfile } from '../io/molfileWriter';
 import { fromNative, toNative } from '../io/nativeFormat';
 import { exportSvg } from '../io/svgExport';
+import { compactPhotos, resizePhotoInBrowser } from '../io/compactPhotos';
 import type { Action } from '../model/reducer';
 import type { Doc } from '../model/types';
+import { isDocEmpty } from '../model/types';
+import { buildInfo } from '../version';
+import type { VersionInfo } from '../version';
 
 export interface SurfaceEditorApi {
+  readonly version: Readonly<VersionInfo>;
   setMolecule(molfile: string): Promise<void>;
   getMolfile(): string;
   getSVG(): Promise<string>;
@@ -63,15 +68,24 @@ export function installEmbedApi(get: () => Doc, dispatch: (a: Action) => void, c
     }
   };
 
+  // Template pictures with their photos made smaller, once per template (see compactPhotos).
+  const compact = new Map<number, Promise<string>>();
   const getSvg = async () => {
     const doc = get();
     ensureFetched(doc, true);
     await Promise.all([...pending.values()]);
-    return exportSvg(doc, cache);
+    const texts = new Map<number, string>();
+    for (const id of new Set(doc.templates.map((t) => t.templateId))) {
+      const text = cache.get(id);
+      if (text === undefined) continue;
+      if (!compact.has(id)) compact.set(id, compactPhotos(text, resizePhotoInBrowser));
+      texts.set(id, await compact.get(id)!);
+    }
+    return exportSvg(doc, texts);
   };
 
-  // A structure with real chemical atoms cannot be drawn here: turning its atoms into beads would
-  // destroy the chemistry on save. Keep it verbatim and hand it back unchanged until another
+  // A structure using features this editor cannot keep (query atoms, S-groups, ...) would lose them
+  // on save. Keep it verbatim and hand it back unchanged until another
   // structure is loaded. getSVG returns '' so the host renders the picture from the molfile.
   let protectedMolfile: string | null = null;
   const setProtected = (molfile: string | null, message: string | null) => {
@@ -80,10 +94,12 @@ export function installEmbedApi(get: () => Doc, dispatch: (a: Action) => void, c
   };
 
   const api: SurfaceEditorApi = {
+    version: buildInfo(),
     async setMolecule(molfile) {
-      const { doc, warnings, foreignAtoms } = readMolfile(molfile, catalog);
-      if (foreignAtoms.length > 0) {
-        setProtected(molfile, foreignAtomsMessage(foreignAtoms));
+      const { doc, warnings, unsupported, damaged } = readMolfile(molfile, catalog);
+      // A file that cannot be read completely is kept as it is too: a blank or partial drawing would replace it on save.
+      if (damaged.length > 0 || unsupported.length > 0) {
+        setProtected(molfile, damaged.length > 0 ? damagedMessage(damaged) : unsupportedMessage(unsupported));
         hooks.reset({ templates: [], bonds: [], labels: [] });
         return;
       }
@@ -96,7 +112,7 @@ export function installEmbedApi(get: () => Doc, dispatch: (a: Action) => void, c
     getSVG: () => (protectedMolfile !== null ? Promise.resolve('') : getSvg()),
     getDocument: () => toNative(get()),
     setDocument(json) { setProtected(null, null); dispatch({ type: 'load', doc: fromNative(json) }); },
-    isEmpty: () => protectedMolfile === null && get().templates.length === 0,
+    isEmpty: () => protectedMolfile === null && isDocEmpty(get()),
     subscribe(_ev, cb) {
       listeners.add(cb);
       return () => { listeners.delete(cb); };

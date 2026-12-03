@@ -40,20 +40,23 @@ export function parseAny(text: string, catalog: Catalog): ParseResult {
       return { error: 'Unrecognised content: not a valid surface editor JSON file.' };
     }
   }
-  const { doc, warnings, foreignAtoms } = readMolfile(text, catalog);
-  if (foreignAtoms.length > 0) return { error: foreignAtomsMessage(foreignAtoms) };
-  if (doc.templates.length === 0 && warnings.length > 0) {
+  const { doc, warnings, unsupported, damaged } = readMolfile(text, catalog);
+  if (damaged.length > 0) return { error: damagedMessage(damaged) };
+  if (unsupported.length > 0) return { error: unsupportedMessage(unsupported) };
+  if (doc.templates.length === 0 && !doc.molecules?.length && warnings.length > 0) {
     return { error: `Unrecognised content: ${warnings[0]}` };
   }
   return { doc, warnings, kind: 'mol' };
 }
 
-/** User-facing reason a molfile with real atoms is not opened, e.g. "21 × C". */
-export function foreignAtomsMessage(symbols: string[]): string {
-  const counts = new Map<string, number>();
-  for (const sym of symbols) counts.set(sym, (counts.get(sym) ?? 0) + 1);
-  const list = [...counts].map(([sym, n]) => `${n} × ${sym}`).join(', ');
-  return `This structure contains chemical atoms (${list}) that the surface editor cannot draw. It was left unchanged — open it in Ketcher to edit it.`;
+/** User-facing reason a molfile is not opened: editing it would lose the listed features. */
+export function unsupportedMessage(reasons: string[]): string {
+  return `This structure uses features the surface editor cannot keep (${reasons.join(', ')}). It was left unchanged — open it in Ketcher to edit it.`;
+}
+
+/** User-facing reason a molfile is not opened: part of it cannot be read, so editing it would lose atoms or bonds. */
+export function damagedMessage(reasons: string[]): string {
+  return `This structure could not be read completely (${reasons.join(', ')}). It was left unchanged — check the file, or open it in Ketcher.`;
 }
 
 export { mergeDocs } from '../model/merge';

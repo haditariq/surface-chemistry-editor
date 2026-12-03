@@ -1,10 +1,12 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { nodeRect } from '../geometry/geometry';
+import { fitBounds } from '../geometry/geometry';
 import type { Doc, Vec } from '../model/types';
 
 export const BASE_SCALE = 40;
 export const MIN_ZOOM = 0.2;
 export const MAX_ZOOM = 5;
+/** The zoom a drawing opens at. Fitting only goes below it, so small drawings are not enlarged to fill the canvas. */
+export const DEFAULT_ZOOM = 0.6;
 
 export interface Viewport {
   /** px per world unit (40 * zoom) */
@@ -26,8 +28,25 @@ export interface Viewport {
 interface View { zoom: number; pan: Vec }
 const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 
+export const initialView: View = { zoom: DEFAULT_ZOOM, pan: [300, 300] };
+
+/** The view that shows the whole drawing in the middle of a canvas of w x h px. */
+export function fitView(doc: Doc, [w, h]: Vec): View {
+  const box = fitBounds(doc);
+  if (!box) return { zoom: DEFAULT_ZOOM, pan: [w / 2, h / 2] };
+  let { x1 } = box;
+  const { x0, y0, y1 } = box;
+  // Labels sit to the right of their shape; leave room for a typical one.
+  if (doc.labels.length) x1 += 3;
+  const margin = 40;
+  const fill = Math.min((w - 2 * margin) / ((x1 - x0) * BASE_SCALE), (h - 2 * margin) / ((y1 - y0) * BASE_SCALE));
+  const zoom = clampZoom(Math.min(fill, DEFAULT_ZOOM));
+  const s = BASE_SCALE * zoom;
+  return { zoom, pan: [w / 2 - ((x0 + x1) / 2) * s, h / 2 + ((y0 + y1) / 2) * s] };
+}
+
 export function useViewport(): Viewport {
-  const [view, setView] = useState<View>({ zoom: 1, pan: [300, 300] });
+  const [view, setView] = useState<View>(initialView);
   const viewRef = useRef(view);
   viewRef.current = view;
   const svgRef = useRef<SVGSVGElement>(null);
@@ -58,21 +77,7 @@ export function useViewport(): Viewport {
       zoomBy: (factor) => { const [w, h] = size(); zoomAt([w / 2, h / 2], factor); },
       panBy: (dx, dy) => setView((v) => ({ ...v, pan: [v.pan[0] + dx, v.pan[1] + dy] })),
       centreWorld: () => { const [w, h] = size(); return toWorld([w / 2, h / 2]); },
-      fit: (doc) => {
-        const [w, h] = size();
-        if (doc.templates.length === 0) { setView({ zoom: 1, pan: [w / 2, h / 2] }); return; }
-        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-        for (const n of doc.templates) {
-          const r = nodeRect(n);
-          x0 = Math.min(x0, r.x0); y0 = Math.min(y0, r.y0); x1 = Math.max(x1, r.x1); y1 = Math.max(y1, r.y1);
-        }
-        // Labels sit to the right of their shape; leave room for a typical one.
-        if (doc.labels.length) x1 += 3;
-        const margin = 40;
-        const zoom = clampZoom(Math.min((w - 2 * margin) / ((x1 - x0) * BASE_SCALE), (h - 2 * margin) / ((y1 - y0) * BASE_SCALE)));
-        const s = BASE_SCALE * zoom;
-        setView({ zoom, pan: [w / 2 - ((x0 + x1) / 2) * s, h / 2 + ((y0 + y1) / 2) * s] });
-      },
+      fit: (doc) => setView(fitView(doc, size())),
     };
     // size() reads the ref lazily, so it is not a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps

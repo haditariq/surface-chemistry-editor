@@ -122,3 +122,25 @@ describe('resetSizeAction', () => {
     expect(resetSizeAction(big, { w: 2, h: 1 })).toEqual({ type: 'resizeNode', id: 'a', x: 3, y: 2, w: 2, h: 1 });
   });
 });
+
+describe('resizeFromHandle on the visible part of a shape', () => {
+  // Visible part of `node` (x -1..1, y -0.5..0.5): x -0.5..0.5, y -0.1..0.3.
+  const insets = { left: 0.25, top: 0.2, right: 0.25, bottom: 0.4 };
+  it('an edge handle moves that edge of the visible part to the pointer; the opposite visible edge stays', () => {
+    expect(resizeFromHandle(node, 'e', [1.5, 0], false, insets)).toEqual({ x: 0.5, y: 0, w: 4, h: 1 });
+  });
+  it('a corner keeps the aspect ratio and the opposite visible corner', () => {
+    const box = resizeFromHandle(node, 'se', [1.5, -0.5], false, insets);
+    expect(box.x).toBeCloseTo(0.5);
+    expect(box.y).toBeCloseTo(-0.3);
+    expect(box.w).toBeCloseTo(4);
+    expect(box.h).toBeCloseTo(2);
+  });
+  it('the visible part never gets smaller than MIN_SIZE', () => {
+    const box = resizeFromHandle(node, 'e', [-5, 0], false, insets);
+    expect(box.w * (1 - insets.left - insets.right)).toBeCloseTo(MIN_SIZE);
+  });
+  it('without insets it resizes the whole box as before', () => {
+    expect(resizeFromHandle(node, 'e', [3, 0], false, undefined)).toEqual(resizeFromHandle(node, 'e', [3, 0], false));
+  });
+});

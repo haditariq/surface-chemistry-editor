@@ -81,37 +81,35 @@ body { background: var(--white); color: var(--carbon); }
 
 // ---------------------------------------------------------------------------------------------- toolbar
 .ssc-toolbar {
-  display: flex; align-items: center; gap: 8px; flex: 0 0 auto;
-  height: 48px; padding: 0 12px; background: var(--graphite); color: var(--white);
-  box-shadow: var(--shadow-bar); position: relative; z-index: 3;
+  // Light bar with icon buttons, as in Ketcher.
+  display: flex; align-items: center; gap: 4px; flex: 0 0 auto;
+  height: 40px; padding: 0 8px; background: var(--white); color: var(--carbon);
+  border-bottom: 1px solid var(--silicon-200); box-shadow: var(--shadow-bar); position: relative; z-index: 3;
   .ssc-spacer { flex: 1 1 auto; }
 }
-.ssc-tb-group {
-  display: flex; align-items: center; gap: 2px; padding: 2px;
-  border-radius: var(--radius); background: var(--on-graphite-subtle);
-}
-.ssc-tb-file { display: flex; align-items: center; gap: 8px; }
+.ssc-tb-group { display: flex; align-items: center; gap: 2px; }
+.ssc-tb-divider { width: 1px; height: 20px; margin: 0 4px; background: var(--silicon-200); }
 .ssc-tb-anchor { position: relative; }
 .ssc-tb-btn {
-  min-width: 32px; height: 32px; padding: 0 10px;
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--white);
+  min-width: 32px; height: 32px; padding: 0 6px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--carbon);
   font: inherit; font-size: 13px; white-space: nowrap; cursor: pointer;
-  transition: background-color var(--ease), color var(--ease), border-color var(--ease);
-  .fa { font-size: 13px; }
-  .ssc-caret { margin-left: -2px; opacity: 0.8; }
-  // On the dark bar hover and pressed use the graphite steps (silicon-hover under white text fails contrast).
-  &:hover:not(:disabled) { background: var(--graphite-hover); }
-  &:active:not(:disabled) { background: var(--graphite-active); }
-  &.active, &.active:hover { background: var(--blue-dark); font-weight: 500; }
-  &:disabled { color: var(--on-graphite-disabled); cursor: default; }
-  &:focus-visible { box-shadow: 0 0 0 2px var(--white), var(--focus); }
-}
-.ssc-tb-ghost { border: 1px solid var(--on-graphite-border); }
-.ssc-tb-primary {
-  background: var(--white); color: var(--blue-dark); font-weight: 500;
+  transition: background-color var(--ease), color var(--ease);
+  .fa { font-size: 16px; }
+  .ssc-caret { font-size: 12px; opacity: 0.7; }
   &:hover:not(:disabled) { background: var(--silicon-100); }
   &:active:not(:disabled) { background: var(--silicon-hover); }
+  &.active, &.active:hover { background: var(--blue-dark); color: var(--white); }
+  &:disabled { color: var(--carbon-70); opacity: 0.45; cursor: default; }
+  &:focus-visible { box-shadow: var(--focus); }
+}
+.ssc-tb-zoom { min-width: 64px; font-variant-numeric: tabular-nums; }
+.ssc-zoom-menu {
+  position: absolute; z-index: 1050; top: 100%; right: 0; margin-top: 6px; padding: 4px; min-width: 140px;
+  display: flex; flex-direction: column; gap: 2px;
+  background: var(--white); border: 1px solid var(--silicon-200); border-radius: var(--radius);
+  box-shadow: var(--shadow-card); color: var(--carbon); animation: ssc-pop 140ms ease-out;
 }
 
 // Bond flyout (from the toolbar) and the context menu share the menu card.
@@ -198,6 +196,9 @@ body { background: var(--white); color: var(--carbon); }
   background-color: var(--canvas-bg);
   background-image: radial-gradient(circle, var(--canvas-dot) 1px, transparent 1.2px);
   background-size: 20px 20px;
+  // Dragging a shape or a bond across atom names must not select them as text.
+  user-select: none;
+  -webkit-user-select: none;
 }
 .ssc-empty-hint {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -226,7 +227,8 @@ body { background: var(--white); color: var(--carbon); }
   flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px;
   height: 30px; padding: 0 12px 0 16px; background: var(--silicon-50); border-top: 1px solid var(--silicon-200);
   color: var(--carbon-70); font-size: 12px;
-  > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  > span:first-child { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ssc-version { flex: 0 0 auto; font-size: 11px; font-variant-numeric: tabular-nums; }
   .ssc-zoom {
     flex: 0 0 auto; padding: 1px 10px; border: 1px solid var(--silicon-200); border-radius: 999px;
     background: var(--white); color: var(--carbon); font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums;

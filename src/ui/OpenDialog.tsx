@@ -1,12 +1,17 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Form, Modal } from 'react-bootstrap';
 import type { Catalog } from '../catalog/catalog';
 import { parseAny } from '../io/fileIO';
+import { MergeConflictError } from '../model/merge';
 import type { Doc } from '../model/types';
 
-export function OpenDialog({ show, catalog, onClose, onOpenAsNew, onAddToCanvas }: {
+/** Text pasted on the canvas that could not be added cleanly, shown with its message so nothing is lost. */
+export type PastedText = { text: string; error: string | null; warnings: string[] };
+
+export function OpenDialog({ show, catalog, pasted, onClose, onOpenAsNew, onAddToCanvas }: {
   show: boolean;
   catalog: Catalog | null;
+  pasted?: PastedText | null;
   onClose(): void;
   onOpenAsNew(doc: Doc): void;
   onAddToCanvas(doc: Doc): void;
@@ -15,13 +20,21 @@ export function OpenDialog({ show, catalog, onClose, onOpenAsNew, onAddToCanvas 
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
   const file = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!pasted) return;
+    setText(pasted.text); setError(pasted.error); setWarnings(pasted.warnings);
+  }, [pasted]);
 
   const run = (apply: (doc: Doc) => void) => {
     if (!catalog) { setError('Shapes are still loading, try again in a moment.'); return; }
     const r = parseAny(text, catalog);
     if ('error' in r) { setError(r.error); setWarnings([]); return; }
+    // Add to canvas refuses a V2000/V3000 molecule clash: shown like a parse error. Other errors propagate.
+    try { apply(r.doc); } catch (e) {
+      if (!(e instanceof MergeConflictError)) throw e;
+      setError(e.message); setWarnings([]); return;
+    }
     setError(null); setWarnings(r.warnings);
-    apply(r.doc);
     setText('');
     // With warnings the dialog stays open so they can be read; without, there is nothing left to do.
     if (r.warnings.length === 0) onClose();

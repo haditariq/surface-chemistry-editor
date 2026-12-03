@@ -1,0 +1,14 @@
+Ketcher 10 12600002D 1   1.00000     0.00000     0
+
+  1  0  0  0  0  0  0  0  0  0999 V2000
+    1.5000    2.2500    0.0000 A   0  0  0  0  0  0  0  0  0  0  0  0
+M  END
+> <PolymersList>
+0/54/1.00-2.00
+> <TextNode>
+0#h2x9pe#t_54_0#{"blocks":[{"key":"h2x9pe","text":"Support B","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+> </TextNode>
+> <TextNodeMeta>
+{"blocks":[{"key":"h2x9pe","text":"Support B","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+> </TextNodeMeta>
+$$$$

@@ -6,8 +6,10 @@ import { readMolfile } from '../io/molfileReader';
 import { loadCatalog } from '../catalog/catalog';
 import type { Catalog, Shape } from '../catalog/catalog';
 import { newId } from '../model/ids';
-import { mergeDocs } from '../model/merge';
-import { defaultLabelOffset } from '../model/types';
+import { docBounds } from '../geometry/geometry';
+import { MergeConflictError, mergeDocs } from '../model/merge';
+import { parseAny } from '../io/fileIO';
+import { defaultLabelOffset, isDocEmpty } from '../model/types';
 import { freeSpot } from '../model/placement';
 import { resetSizeAction } from '../model/resize';
 import type { Vec } from '../model/types';
@@ -25,7 +27,9 @@ import type { ContextTarget } from '../canvas/usePointerTools';
 import type { Hover } from '../canvas/gestures';
 import type { BondType } from '../model/types';
 import { SaveDialog } from './SaveDialog';
+import { AboutDialog } from './AboutDialog';
 import { OpenDialog } from './OpenDialog';
+import type { PastedText } from './OpenDialog';
 import type { Doc } from '../model/types';
 import { keyToToolChange, Toolbar } from './Toolbar';
 import { LabelEditor } from './LabelEditor';
@@ -64,7 +68,9 @@ export function App(props: AppProps) {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
   const [openOpen, setOpenOpen] = useState(false);
+  const [pasted, setPasted] = useState<PastedText | null>(null);
   // Set while the host loaded a structure with real atoms; the editor is locked and hands it back unchanged.
   const [protectedMsg, setProtectedMsg] = useState<string | null>(null);
   const protectedRef = useRef(false);
@@ -101,7 +107,8 @@ export function App(props: AppProps) {
       () => stateRef.current.history.present,
       (action) => rawDispatch({ type: 'doc', action }),
       catalog,
-      { reset: (doc) => rawDispatch({ type: 'reset', doc }), protect: setProtectedMsg },
+      // A freshly loaded drawing can sit anywhere in molfile coordinates: fit it into view.
+      { reset: (doc) => { rawDispatch({ type: 'reset', doc }); viewportRef.current.fit(doc); }, protect: setProtectedMsg },
     );
   }, [catalog, rawDispatch]);
   const presentDoc = state.history.present;
@@ -116,7 +123,7 @@ export function App(props: AppProps) {
   const apiRef = useRef(api);
   apiRef.current = api;
   const pickerOpenRef = useRef(false);
-  pickerOpenRef.current = pickerOpen || saveOpen || openOpen || menu !== null;
+  pickerOpenRef.current = pickerOpen || saveOpen || openOpen || aboutOpen || menu !== null;
   const viewportRef = useRef(viewport);
   viewportRef.current = viewport;
   const onFit = props.onFit ?? (() => viewportRef.current.fit(apiRef.current.state.history.present));
@@ -156,7 +163,7 @@ export function App(props: AppProps) {
         if (k === 'a') {
           e.preventDefault();
           const d = ed.state.history.present;
-          ed.setSelection({ nodes: d.templates.map((t) => t.id), bonds: d.bonds.map((b) => b.id), labels: d.labels.map((l) => l.id) });
+          ed.setSelection({ nodes: d.templates.map((t) => t.id), bonds: d.bonds.map((b) => b.id), labels: d.labels.map((l) => l.id), molecules: (d.molecules ?? []).map((m) => m.id) });
         }
         else if (k === 'z') { e.preventDefault(); e.shiftKey ? ed.redo() : ed.undo(); }
         else if (k === 'y') { e.preventDefault(); ed.redo(); }
@@ -166,9 +173,9 @@ export function App(props: AppProps) {
       if (e.key === 'Escape') { ed.setTool({ kind: 'select' }); return; }
       if (e.key === 'Delete' || e.key === 'Backspace') {
         const s = ed.state.selection;
-        if (s.nodes.length + s.bonds.length + s.labels.length > 0) {
+        if (s.nodes.length + s.bonds.length + s.labels.length + s.molecules.length > 0) {
           e.preventDefault();
-          ed.dispatch({ type: 'deleteItems', templates: s.nodes, bonds: s.bonds, labels: s.labels });
+          ed.dispatch({ type: 'deleteItems', templates: s.nodes, bonds: s.bonds, labels: s.labels, molecules: s.molecules });
         }
         return;
       }
@@ -199,7 +206,7 @@ export function App(props: AppProps) {
   const addShapeAt = useCallback((shape: Shape, at: Vec) => {
     const id = newId('t-'); // computed before dispatch: the reducer must stay pure
     rawDispatch({ type: 'doc', action: { type: 'addTemplate', id, templateId: shape.templateId, w: shape.w, h: shape.h, at } });
-    rawDispatch({ type: 'setSelection', selection: { nodes: [id], bonds: [], labels: [] } });
+    rawDispatch({ type: 'setSelection', selection: { nodes: [id], bonds: [], labels: [], molecules: [] } });
   }, [rawDispatch]);
   const clickShape = useCallback((shape: Shape) => {
     addShapeAt(shape, freeSpot(stateRef.current.history.present, getViewportCentre(), shape.w, shape.h));
@@ -218,9 +225,10 @@ export function App(props: AppProps) {
     const ed = apiRef.current;
     const sel = ed.state.selection;
     // Right-click on an unselected item selects it first.
-    if (target.kind === 'node' && !sel.nodes.includes(target.id)) ed.setSelection({ nodes: [target.id], bonds: [], labels: [] });
-    if (target.kind === 'bond' && !sel.bonds.includes(target.id)) ed.setSelection({ nodes: [], bonds: [target.id], labels: [] });
-    if (target.kind === 'label' && !sel.labels.includes(target.id)) ed.setSelection({ nodes: [], bonds: [], labels: [target.id] });
+    if (target.kind === 'node' && !sel.nodes.includes(target.id)) ed.setSelection({ nodes: [target.id], bonds: [], labels: [], molecules: [] });
+    if (target.kind === 'bond' && !sel.bonds.includes(target.id)) ed.setSelection({ nodes: [], bonds: [target.id], labels: [], molecules: [] });
+    if (target.kind === 'label' && !sel.labels.includes(target.id)) ed.setSelection({ nodes: [], bonds: [], labels: [target.id], molecules: [] });
+    if (target.kind === 'molecule' && !sel.molecules.includes(target.id)) ed.setSelection({ nodes: [], bonds: [], labels: [], molecules: [target.id] });
     setMenu({ target, at: [x, y] });
   }, []);
 
@@ -231,7 +239,7 @@ export function App(props: AppProps) {
     const ed = apiRef.current;
     const d = ed.state.history.present;
     if (target.kind === 'empty') {
-      if (id === 'selectAll') ed.setSelection({ nodes: d.templates.map((t) => t.id), bonds: d.bonds.map((b) => b.id), labels: d.labels.map((l) => l.id) });
+      if (id === 'selectAll') ed.setSelection({ nodes: d.templates.map((t) => t.id), bonds: d.bonds.map((b) => b.id), labels: d.labels.map((l) => l.id), molecules: (d.molecules ?? []).map((m) => m.id) });
       else if (id === 'fit') onFit();
       else if (id === 'open') setOpenOpen(true);
       else if (id === 'save') setSaveOpen(true);
@@ -249,7 +257,8 @@ export function App(props: AppProps) {
       const action = resetPositionAction(label, node);
       if (action) ed.dispatch(action);
     } else if (id === 'delete') {
-      ed.dispatch({ type: 'deleteItems', templates: target.kind === 'node' ? [target.id] : [], bonds: target.kind === 'bond' ? [target.id] : [], labels: target.kind === 'label' ? [target.id] : [] });
+      const only = (kind: ContextTarget['kind']) => (target.kind === kind ? [target.id] : []);
+      ed.dispatch({ type: 'deleteItems', templates: only('node'), bonds: only('bond'), labels: only('label'), molecules: only('molecule') });
     } else if (id.startsWith('bond:') && target.kind === 'bond') {
       ed.dispatch({ type: 'setBondType', id: target.id, bondType: id.slice(5) as BondType });
     }
@@ -258,20 +267,49 @@ export function App(props: AppProps) {
   const getSvg = useCallback(() => (embedRef.current ? embedRef.current.getSvg() : Promise.resolve('')), []);
   const openAsNew = useCallback((d: Doc) => {
     rawDispatch({ type: 'reset', doc: d });
+    viewportRef.current.fit(d);
     embedRef.current?.prefetch(d);
   }, [rawDispatch]);
   const addToCanvas = useCallback((d: Doc) => {
-    if (d.templates.length === 0) return; // nothing to add: no no-op history entry
+    if (!docBounds(d)) return; // no shapes or atoms: no no-op history entry
     const base = stateRef.current.history.present;
-    const merged = mergeDocs(base, d, newId);
+    const merged = mergeDocs(base, d, newId); // throws on a V2000/V3000 clash; the Open dialog shows it
     rawDispatch({ type: 'doc', action: { type: 'merge', merged } });
     rawDispatch({ type: 'setSelection', selection: {
       nodes: merged.templates.slice(base.templates.length).map((t) => t.id),
       bonds: merged.bonds.slice(base.bonds.length).map((b) => b.id),
       labels: merged.labels.slice(base.labels.length).map((l) => l.id),
+      molecules: (merged.molecules ?? []).slice(base.molecules?.length ?? 0).map((m) => m.id),
     } });
     embedRef.current?.prefetch(merged);
   }, [rawDispatch]);
+
+  // Ctrl+V on the canvas works like "Add to canvas". A paste that cannot be added cleanly opens the Open dialog
+  // with the text and its message, so nothing pasted is lost without a word.
+  const pasteRef = useRef<(text: string) => void>(() => {});
+  pasteRef.current = (text: string) => {
+    const show = (p: PastedText) => { setPasted(p); setOpenOpen(true); };
+    if (!catalog) { show({ text, error: 'Shapes are still loading, try again in a moment.', warnings: [] }); return; }
+    const r = parseAny(text, catalog);
+    if ('error' in r) { show({ text, error: r.error, warnings: [] }); return; }
+    try { addToCanvas(r.doc); } catch (e) {
+      if (!(e instanceof MergeConflictError)) throw e;
+      show({ text, error: e.message, warnings: [] }); return;
+    }
+    if (r.warnings.length > 0) show({ text: '', error: null, warnings: r.warnings });
+  };
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      // Text boxes, open dialogs and a locked editor keep the browser's own paste.
+      if (protectedRef.current || pickerOpenRef.current || isTyping(e.target)) return;
+      const text = e.clipboardData?.getData('text/plain') ?? '';
+      if (!text.trim()) return;
+      e.preventDefault();
+      pasteRef.current(text);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, []);
 
   const doc = state.history.present;
   const editingNode = editingLabelNode ? doc.templates.find((t) => t.id === editingLabelNode) : undefined;
@@ -288,14 +326,15 @@ export function App(props: AppProps) {
   const menuKind = menu?.target.kind;
   const menuCurrent = menu?.target.kind === 'bond' ? `bond:${doc.bonds.find((b) => b.id === (menu.target as { id: string }).id)?.type}` : undefined;
   const hint = hintText({
-    tool: state.tool, hover: status.hover, docEmpty: doc.templates.length === 0,
+    tool: state.tool, hover: status.hover, docEmpty: isDocEmpty(doc),
     editingLabel: editingLabelNode !== null, bondDragging: status.bondDragging, textMiss,
   });
 
   return (
     <EditorContext.Provider value={api}>
       <div className="ssc-app">
-        <Toolbar onSave={() => setSaveOpen(true)} onOpen={() => setOpenOpen(true)} onZoomIn={onZoomIn} onZoomOut={onZoomOut} onFit={onFit} />
+        <Toolbar onSave={() => setSaveOpen(true)} onOpen={() => setOpenOpen(true)} onAbout={() => setAboutOpen(true)} onZoomIn={onZoomIn} onZoomOut={onZoomOut} onFit={onFit}
+          onZoomReset={() => viewport.zoomBy(40 / viewport.scale)} zoomPercent={(viewport.scale / 40) * 100} />
         <div className="ssc-main">
         <ShapePanel catalog={catalog} scale={viewport.scale} onClick={clickShape} onDrop={dropShape}
           overCanvas={(x, y) => canvasPoint(x, y) !== null} />
@@ -304,7 +343,7 @@ export function App(props: AppProps) {
           tool={state.tool} dispatch={api.dispatch} setSelection={api.setSelection}
           onEditLabel={startEdit} onReplaceShape={(id) => { setReplaceNode(id); setPickerOpen(true); }}
           onTextMiss={() => setTextMiss(true)} onContextMenu={onContextMenu} onStatus={setStatus} />
-        {doc.templates.length === 0 && protectedMsg === null && (
+        {isDocEmpty(doc) && protectedMsg === null && (
           <div className="ssc-empty-hint">
             <p className="ssc-empty-title" data-testid="empty-placeholder">Drag shapes here</p>
             <p className="ssc-empty-sub">or click one in the panel to add it</p>
@@ -328,8 +367,9 @@ export function App(props: AppProps) {
         )}
         {menu && menuKind && <ContextMenu items={menuItems(menuKind)} at={menu.at} current={menuCurrent} onPick={runMenu} onClose={closeMenu} />}
         <ShapePicker catalog={catalog} show={pickerOpen} replaceMode onClose={() => { setPickerOpen(false); setReplaceNode(null); }} onPick={placeShape} />
+        <AboutDialog show={aboutOpen} onClose={() => setAboutOpen(false)} />
         <SaveDialog show={saveOpen} doc={doc} catalog={catalog} getSvg={getSvg} onClose={() => setSaveOpen(false)} />
-        <OpenDialog show={openOpen} catalog={catalog} onClose={() => setOpenOpen(false)} onOpenAsNew={openAsNew} onAddToCanvas={addToCanvas} />
+        <OpenDialog show={openOpen} catalog={catalog} pasted={pasted} onClose={() => { setOpenOpen(false); setPasted(null); }} onOpenAsNew={openAsNew} onAddToCanvas={addToCanvas} />
       </div>
     </EditorContext.Provider>
   );

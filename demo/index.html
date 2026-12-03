@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Surface Chemistry Editor – Demo</title>
+  <meta name="description" content="Try the Surface Chemistry Editor: draw solid surface chemistry structures and export molfile, JSON or SVG." />
+  <style>
+    :root {
+      --graphite: #4f6f7c; --graphite-dark: #3f5a6c; --blue: #2495cf; --blue-dark: #015c8e;
+      --carbon: #373030; --carbon-70: #6b6464; --silicon-50: #f6f8f9; --silicon-200: #dce3e7; --white: #fff;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: flex; flex-direction: column; background: var(--silicon-50); color: var(--carbon);
+      font: 14px/1.45 Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    header {
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      padding: 10px 16px; background: var(--graphite); color: var(--white);
+    }
+    header h1 { font-size: 17px; font-weight: 500; margin: 0; }
+    header p { margin: 0; opacity: 0.85; font-size: 13px; }
+    header nav { margin-left: auto; display: flex; gap: 8px; }
+    header a {
+      color: var(--white); text-decoration: none; font-size: 13px; padding: 5px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 4px;
+    }
+    header a:hover { background: var(--graphite-dark); }
+    main { flex: 1 1 auto; min-height: 0; display: flex; overflow: hidden; }
+    .editor { flex: 1 1 auto; min-width: 0; display: flex; padding: 12px; }
+    iframe { flex: 1 1 auto; width: 100%; border: 1px solid var(--silicon-200); border-radius: 6px; background: var(--white); }
+    aside {
+      flex: 0 0 340px; width: 340px; min-width: 0; display: flex; flex-direction: column; gap: 10px; min-height: 0;
+      padding: 12px 16px 12px 4px;
+    }
+    aside h2 { font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; color: var(--carbon-70); margin: 4px 0 0; }
+    aside p { margin: 0; font-size: 13px; color: var(--carbon-70); }
+    .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    button {
+      font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 4px; cursor: pointer;
+      border: 1px solid var(--silicon-200); background: var(--white); color: var(--carbon);
+    }
+    button:hover { border-color: var(--blue); color: var(--blue-dark); }
+    button.primary { background: var(--blue); border-color: var(--blue); color: var(--white); }
+    button.primary:hover { background: var(--blue-dark); color: var(--white); }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .status { font-size: 12px; color: var(--carbon-70); min-height: 1.4em; }
+    pre {
+      flex: 1 1 auto; min-height: 120px; margin: 0; overflow: auto; padding: 8px;
+      background: var(--white); border: 1px solid var(--silicon-200); border-radius: 4px;
+      font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: pre-wrap; overflow-wrap: anywhere; /* getSVG() is one very long line */
+    }
+    .preview {
+      display: none; max-height: 220px; padding: 8px; background: var(--white);
+      border: 1px solid var(--silicon-200); border-radius: 4px; text-align: center;
+    }
+    .preview img { max-width: 100%; max-height: 200px; }
+    code { font-size: 12px; }
+    @media (max-width: 900px) {
+      main { flex-direction: column; overflow: auto; }
+      .editor { flex: 0 0 auto; height: 70vh; padding: 12px 16px 0; }
+      aside { flex: 0 0 auto; width: auto; padding: 12px 16px; }
+      pre { max-height: 240px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Surface Chemistry Editor</h1>
+    <p>Draw supports, active phases and promoters, bond and label them, and export a molfile.</p>
+    <nav>
+      <a href="https://github.com/haditariq/surface-chemistry-editor">GitHub</a>
+      <a href="https://github.com/haditariq/surface-chemistry-editor/releases/latest">Download</a>
+    </nav>
+  </header>
+  <main>
+    <div class="editor">
+      <iframe id="editor" src="editor/index.html" title="Surface Chemistry Editor"></iframe>
+    </div>
+    <aside>
+      <h2>Host API</h2>
+      <p>The buttons call <code>window.surfaceEditor</code> inside the iframe, as an embedding application would.</p>
+      <div class="buttons">
+        <button id="load" class="primary" disabled>Load example</button>
+        <button id="clear" disabled>Clear</button>
+        <button id="mol" disabled>getMolfile()</button>
+        <button id="svg" disabled>getSVG()</button>
+        <button id="dl-mol" disabled>Download .mol</button>
+        <button id="dl-svg" disabled>Download .svg</button>
+      </div>
+      <div class="status" id="status" role="status">Waiting for the editor…</div>
+      <div class="preview" id="preview"><img id="preview-img" alt="SVG returned by getSVG()" /></div>
+      <pre id="out" aria-label="API output"></pre>
+    </aside>
+  </main>
+  <script>
+    const frame = document.getElementById('editor');
+    const out = document.getElementById('out');
+    const status = document.getElementById('status');
+    const preview = document.getElementById('preview');
+    const previewImg = document.getElementById('preview-img');
+    const buttons = [...document.querySelectorAll('aside button')];
+    const api = () => frame.contentWindow && frame.contentWindow.surfaceEditor;
+    const say = (text) => { status.textContent = text; };
+
+    let ready = false;
+    function onReady() {
+      if (ready) return;
+      ready = true;
+      buttons.forEach((b) => { b.disabled = false; });
+      say('Editor ready. Load the example or start drawing.');
+      loadExample();
+    }
+    // The editor posts { eventType: 'init' } once its API is installed.
+    window.addEventListener('message', (e) => {
+      if (e.source === frame.contentWindow && e.data && e.data.eventType === 'init') onReady();
+    });
+    // Fallback in case the init message was posted before this listener existed.
+    frame.addEventListener('load', () => {
+      const poll = setInterval(() => { if (api()) { clearInterval(poll); onReady(); } }, 200);
+      setTimeout(() => clearInterval(poll), 20000);
+    });
+
+    async function loadExample() {
+      const text = await (await fetch('example.mol')).text();
+      await api().setMolecule(text);
+      say('Example loaded with setMolecule().');
+    }
+    function download(name, type, text) {
+      const url = URL.createObjectURL(new Blob([text], { type }));
+      const a = Object.assign(document.createElement('a'), { href: url, download: name });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    function showSvg(svg) {
+      previewImg.src = svg ? `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}` : '';
+      preview.style.display = svg ? 'block' : 'none';
+    }
+
+    document.getElementById('load').onclick = loadExample;
+    document.getElementById('clear').onclick = async () => {
+      await api().setMolecule('');
+      out.textContent = ''; showSvg('');
+      say('Cleared with setMolecule("").');
+    };
+    document.getElementById('mol').onclick = () => {
+      out.textContent = api().getMolfile(); showSvg('');
+      say(api().isEmpty() ? 'getMolfile(): the drawing is empty.' : 'getMolfile() returned the molfile below.');
+    };
+    document.getElementById('svg').onclick = async () => {
+      const svg = await api().getSVG();
+      out.textContent = svg; showSvg(svg);
+      say(`getSVG() returned ${svg.length.toLocaleString()} characters.`);
+    };
+    document.getElementById('dl-mol').onclick = () => download('drawing.mol', 'chemical/x-mdl-molfile', api().getMolfile());
+    document.getElementById('dl-svg').onclick = async () => download('drawing.svg', 'image/svg+xml', await api().getSVG());
+  </script>
+</body>
+</html>

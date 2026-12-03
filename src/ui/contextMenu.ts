@@ -3,7 +3,7 @@ import type { Action } from '../model/reducer';
 import { defaultLabelOffset } from '../model/types';
 import type { BondType, Label, TemplateNode } from '../model/types';
 
-export type MenuKind = 'node' | 'label' | 'bond' | 'empty';
+export type MenuKind = 'node' | 'label' | 'bond' | 'molecule' | 'empty';
 
 export interface MenuItem {
   id: string;
@@ -32,6 +32,8 @@ export function menuItems(kind: MenuKind): MenuItem[] {
       ...BOND_TYPES.map((b) => ({ id: `bond:${b.type}`, label: b.title, bondType: b.type, shortcut: b.shortcut })),
       { id: 'delete', label: 'Delete', shortcut: 'Del', danger: true },
     ];
+    // A locked molecule is edited in Ketcher; here it can only be moved or deleted.
+    case 'molecule': return [{ id: 'delete', label: 'Delete', shortcut: 'Del', danger: true }];
     case 'empty': return [
       { id: 'selectAll', label: 'Select all', shortcut: 'Ctrl+A' },
       { id: 'fit', label: 'Fit', shortcut: 'F' },

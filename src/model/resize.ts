@@ -1,4 +1,5 @@
 import type { Action } from './reducer';
+import type { Insets } from '../geometry/contentBox';
 import type { TemplateNode } from './types';
 
 /** Smallest side of a shape in world units. There is no maximum. */
@@ -18,8 +19,26 @@ export interface Box { x: number; y: number; w: number; h: number }
 /**
  * New box when `handle` of `node` is dragged to world point `p`. The opposite side stays fixed.
  * A corner keeps the aspect ratio unless `free` (Shift); an edge stretches one dimension.
+ * With `insets` the handles sit on the visible part of the picture: that part is resized the same way
+ * (MIN_SIZE applies to it) and the whole box is scaled with it, so the margins keep their share.
  */
-export function resizeFromHandle(node: TemplateNode, handle: Handle, p: [number, number], free: boolean): Box {
+export function resizeFromHandle(node: TemplateNode, handle: Handle, p: [number, number], free: boolean, insets?: Insets): Box {
+  if (!insets) return resizeBox(node, handle, p, free);
+  const fx = 1 - insets.left - insets.right;
+  const fy = 1 - insets.top - insets.bottom;
+  const visible: Box = {
+    x: node.x - node.w / 2 + node.w * insets.left + (node.w * fx) / 2,
+    y: node.y + node.h / 2 - node.h * insets.top - (node.h * fy) / 2,
+    w: node.w * fx,
+    h: node.h * fy,
+  };
+  const v = resizeBox(visible, handle, p, free);
+  const w = v.w / fx;
+  const h = v.h / fy;
+  return { x: v.x + w / 2 - w * insets.left - v.w / 2, y: v.y - h / 2 + h * insets.top + v.h / 2, w, h };
+}
+
+function resizeBox(node: Box, handle: Handle, p: [number, number], free: boolean): Box {
   const { sx, sy } = handleDir(handle);
   let w = node.w;
   let h = node.h;

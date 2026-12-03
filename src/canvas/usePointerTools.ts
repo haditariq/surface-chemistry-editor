@@ -4,7 +4,7 @@ import { hitLabel, hitNode } from '../geometry/geometry';
 import type { Action } from '../model/reducer';
 import type { Doc, Selection, Vec } from '../model/types';
 import type { Tool } from '../ui/editorState';
-import { hoverTarget, IDLE, pointerDown, pointerMove, pointerUp, textClickTarget } from './gestures';
+import { hoverTarget, IDLE, isAtomId, pointerDown, pointerMove, pointerUp, textClickTarget } from './gestures';
 import type { Ctx, Gesture, Hover } from './gestures';
 import type { LabelSizes } from './LabelView';
 import type { Viewport } from './useViewport';
@@ -17,6 +17,8 @@ export interface PointerToolsProps {
   selection: Selection;
   viewport: Viewport;
   labelSizes: MutableRefObject<LabelSizes>;
+  /** Transparent margins of a shape's picture (see Ctx). */
+  insetsOf?: Ctx['insetsOf'];
   dispatch(a: Action): void;
   setSelection(s: Selection): void;
   /** Double-click on a shape or label. */
@@ -29,7 +31,7 @@ export interface PointerToolsProps {
   onContextMenu?(target: ContextTarget, clientX: number, clientY: number): void;
 }
 
-export type ContextTarget = { kind: 'node' | 'label' | 'bond'; id: string } | { kind: 'empty' };
+export type ContextTarget = { kind: 'node' | 'label' | 'bond' | 'molecule'; id: string } | { kind: 'empty' };
 
 /** React wiring for the pure gesture functions. Pan gestures are handled by the caller, which has priority. */
 export function usePointerTools(props: PointerToolsProps) {
@@ -48,7 +50,7 @@ export function usePointerTools(props: PointerToolsProps) {
 
   const ctx = (): Ctx => {
     const p = propsRef.current;
-    return { doc: p.doc, tool: p.tool, selection: p.selection, labelSizes: p.labelSizes.current, hitTol: BOND_HIT_PX / p.viewport.scale };
+    return { doc: p.doc, tool: p.tool, selection: p.selection, labelSizes: p.labelSizes.current, hitTol: BOND_HIT_PX / p.viewport.scale, insetsOf: p.insetsOf };
   };
   const world = (e: { clientX: number; clientY: number }): Vec => {
     const p = propsRef.current.viewport;
@@ -93,10 +95,12 @@ export function usePointerTools(props: PointerToolsProps) {
     const r = pointerMove(ctx(), g, w, { shift: e.shiftKey });
     set(r.gesture);
     setPreview(r.preview ?? null);
-    // While a bond is being dragged, the shape under the cursor (not the start shape) is the hover target.
+    // While a bond is being dragged, the shape or atom under the cursor (not the start) is the hover target;
+    // an atom is one only when the bond starts on a shape (atom–atom bonds are refused).
     if (g.kind === 'bond') {
       const t = hoverTarget(ctx(), w);
-      setHover(t && t.kind === 'node' && t.id !== g.from.node ? t : null);
+      const fromAtom = t?.kind === 'atom' && isAtomId(propsRef.current.doc, g.from.node);
+      setHover(t && (t.kind === 'node' || t.kind === 'atom') && t.id !== g.from.node && !fromAtom ? t : null);
     } else setHover(null);
   };
 
@@ -128,8 +132,9 @@ export function usePointerTools(props: PointerToolsProps) {
   const onContextMenu = (e: React.MouseEvent<SVGSVGElement>) => {
     e.preventDefault();
     const p = propsRef.current;
+    // With the select tool an atom never is a target (it hovers as its molecule).
     const h = hoverTarget({ ...ctx(), tool: { kind: 'select' } }, world(e));
-    const target: ContextTarget = !h ? { kind: 'empty' } : { kind: h.kind === 'handle' ? 'node' : h.kind, id: h.id };
+    const target: ContextTarget = !h || h.kind === 'atom' ? { kind: 'empty' } : { kind: h.kind === 'handle' ? 'node' : h.kind, id: h.id };
     p.onContextMenu?.(target, e.clientX, e.clientY);
   };
 
@@ -150,5 +155,7 @@ export function usePointerTools(props: PointerToolsProps) {
 
   const rubber = gesture.kind === 'rubber' ? gesture : null;
   const bondDrag = gesture.kind === 'bond' ? gesture : null;
-  return { preview, hover: gesture.kind === 'idle' || gesture.kind === 'bond' ? hover : null, rubber, bondDrag, onPointerLeave, onPointerDown, onPointerMove, onPointerUp, onPointerCancel: cancel, onDoubleClick, onContextMenu, onClick };
+  // The shape being resized keeps the margins it had at the press, so its handles stay under the pointer.
+  const resizing = gesture.kind === 'resize' ? { id: gesture.id, insets: gesture.insets } : null;
+  return { preview, resizing, hover: gesture.kind === 'idle' || gesture.kind === 'bond' ? hover : null, rubber, bondDrag, onPointerLeave, onPointerDown, onPointerMove, onPointerUp, onPointerCancel: cancel, onDoubleClick, onContextMenu, onClick };
 }

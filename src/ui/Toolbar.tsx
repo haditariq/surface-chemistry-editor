@@ -31,15 +31,21 @@ export function keyToToolChange(key: string, current: Tool, lastBond: BondType =
 export interface ToolbarProps {
   onSave(): void;
   onOpen(): void;
+  onAbout(): void;
   onZoomIn(): void;
   onZoomOut(): void;
   onFit(): void;
+  /** Back to 100%. */
+  onZoomReset(): void;
+  zoomPercent: number;
 }
 
-export function Toolbar({ onSave, onOpen, onZoomIn, onZoomOut, onFit }: ToolbarProps) {
+export function Toolbar({ onSave, onOpen, onAbout, onZoomIn, onZoomOut, onFit, onZoomReset, zoomPercent }: ToolbarProps) {
   const { state, setTool, undo, redo, dispatch } = useEditor();
   const [bondOpen, setBondOpen] = useState(false);
+  const [zoomOpen, setZoomOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
+  const zoomWrap = useRef<HTMLDivElement>(null);
   const { tool, history, selection } = state;
   const lastBond = useRef<BondType>('single');
   if (tool.kind === 'bond') lastBond.current = tool.bondType;
@@ -51,7 +57,14 @@ export function Toolbar({ onSave, onOpen, onZoomIn, onZoomOut, onFit }: ToolbarP
     return () => window.removeEventListener('mousedown', close);
   }, [bondOpen]);
 
-  const hasSelection = selection.nodes.length + selection.bonds.length + selection.labels.length > 0;
+  useEffect(() => {
+    if (!zoomOpen) return;
+    const close = (e: MouseEvent) => { if (!zoomWrap.current?.contains(e.target as Node)) setZoomOpen(false); };
+    window.addEventListener('mousedown', close);
+    return () => window.removeEventListener('mousedown', close);
+  }, [zoomOpen]);
+
+  const hasSelection = selection.nodes.length + selection.bonds.length + selection.labels.length + selection.molecules.length > 0;
   const cls = (active = false, extra = '') => `ssc-tb-btn${active ? ' active' : ''}${extra ? ` ${extra}` : ''}`;
   // After a pointer click (detail > 0) focus leaves the button, so Space pans the canvas right away.
   // Keyboard activation (detail 0) keeps focus for keyboard users.
@@ -59,18 +72,38 @@ export function Toolbar({ onSave, onOpen, onZoomIn, onZoomOut, onFit }: ToolbarP
     if (e.detail > 0 && document.activeElement instanceof HTMLElement && e.currentTarget.contains(document.activeElement)) document.activeElement.blur();
   };
 
+  const zoomItem = (label: string, run: () => void) => (
+    <button type="button" role="menuitem" className="ssc-menu-item" onClick={() => { run(); setZoomOpen(false); }}>{label}</button>
+  );
+
+  // Ketcher's order: file, edit and tools on the left, about and the zoom menu on the right. Icon buttons with
+  // tooltips; aria-label names them for screen readers.
   return (
     <div className="ssc-toolbar" role="toolbar" aria-label="Editor tools" onClick={releaseFocus}>
+      <div className="ssc-tb-group" role="group" aria-label="File">
+        <button type="button" className={cls()} title="Open (Ctrl+O)" aria-label="Open" onClick={onOpen}><i className="fa fa-folder-open-o" aria-hidden="true" /></button>
+        <button type="button" className={cls()} title="Save (Ctrl+S)" aria-label="Save" onClick={onSave}><i className="fa fa-floppy-o" aria-hidden="true" /></button>
+      </div>
+      <span className="ssc-tb-divider" aria-hidden="true" />
+      <div className="ssc-tb-group" role="group" aria-label="Edit">
+        <button type="button" className={cls()} title="Undo (Ctrl+Z)" aria-label="Undo" disabled={history.past.length === 0} onClick={undo}><i className="fa fa-undo" aria-hidden="true" /></button>
+        <button type="button" className={cls()} title="Redo (Ctrl+Y)" aria-label="Redo" disabled={history.future.length === 0} onClick={redo}><i className="fa fa-repeat" aria-hidden="true" /></button>
+        <button
+          type="button" className={cls()} title="Delete (Del)" aria-label="Delete" disabled={!hasSelection}
+          onClick={() => dispatch({ type: 'deleteItems', templates: selection.nodes, bonds: selection.bonds, labels: selection.labels, molecules: selection.molecules })}
+        ><i className="fa fa-trash-o" aria-hidden="true" /></button>
+      </div>
+      <span className="ssc-tb-divider" aria-hidden="true" />
       <div className="ssc-tb-group" role="group" aria-label="Tools">
-        <button type="button" className={cls(tool.kind === 'select')} aria-pressed={tool.kind === 'select'} title="Select (Esc)" onClick={() => setTool({ kind: 'select' })}>
-          <i className="fa fa-mouse-pointer" aria-hidden="true" /> Select
+        <button type="button" className={cls(tool.kind === 'select')} aria-pressed={tool.kind === 'select'} title="Select (Esc)" aria-label="Select" onClick={() => setTool({ kind: 'select' })}>
+          <i className="fa fa-mouse-pointer" aria-hidden="true" />
         </button>
-        <button type="button" className={cls(tool.kind === 'text')} aria-pressed={tool.kind === 'text'} title="Text (T): click a shape to add or edit its label" onClick={() => setTool({ kind: 'text' })}>
-          <i className="fa fa-font" aria-hidden="true" /> Text
+        <button type="button" className={cls(tool.kind === 'text')} aria-pressed={tool.kind === 'text'} title="Text (T): click a shape to add or edit its label" aria-label="Text" onClick={() => setTool({ kind: 'text' })}>
+          <i className="fa fa-font" aria-hidden="true" />
         </button>
         <div ref={wrap} className="ssc-tb-anchor">
-          <button type="button" className={cls(tool.kind === 'bond')} aria-pressed={tool.kind === 'bond'} aria-haspopup="menu" aria-expanded={bondOpen} title="Bond (B)" onClick={() => setBondOpen((o) => !o)}>
-            <BondIcon type={lastBond.current} /> Bond <i className="fa fa-angle-down ssc-caret" aria-hidden="true" />
+          <button type="button" className={cls(tool.kind === 'bond')} aria-pressed={tool.kind === 'bond'} aria-haspopup="menu" aria-expanded={bondOpen} title="Bond (B)" aria-label="Bond" onClick={() => setBondOpen((o) => !o)}>
+            <BondIcon type={lastBond.current} /><i className="fa fa-angle-down ssc-caret" aria-hidden="true" />
           </button>
           {bondOpen && (
             <BondMenu
@@ -80,23 +113,22 @@ export function Toolbar({ onSave, onOpen, onZoomIn, onZoomOut, onFit }: ToolbarP
           )}
         </div>
       </div>
-      <div className="ssc-tb-group" role="group" aria-label="Edit">
-        <button type="button" className={cls()} title="Undo (Ctrl+Z)" aria-label="Undo" disabled={history.past.length === 0} onClick={undo}><i className="fa fa-undo" aria-hidden="true" /></button>
-        <button type="button" className={cls()} title="Redo (Ctrl+Y)" aria-label="Redo" disabled={history.future.length === 0} onClick={redo}><i className="fa fa-repeat" aria-hidden="true" /></button>
-        <button
-          type="button" className={cls()} title="Delete (Del)" aria-label="Delete" disabled={!hasSelection}
-          onClick={() => dispatch({ type: 'deleteItems', templates: selection.nodes, bonds: selection.bonds, labels: selection.labels })}
-        ><i className="fa fa-trash-o" aria-hidden="true" /></button>
-      </div>
-      <div className="ssc-tb-group" role="group" aria-label="View">
-        <button type="button" className={cls()} title="Zoom out (−)" aria-label="Zoom out" onClick={onZoomOut}><i className="fa fa-search-minus" aria-hidden="true" /></button>
-        <button type="button" className={cls()} title="Zoom in (+)" aria-label="Zoom in" onClick={onZoomIn}><i className="fa fa-search-plus" aria-hidden="true" /></button>
-        <button type="button" className={cls()} title="Fit (F)" onClick={onFit}><i className="fa fa-arrows-alt" aria-hidden="true" /> Fit</button>
-      </div>
       <span className="ssc-spacer" />
-      <div className="ssc-tb-file" role="group" aria-label="File">
-        <button type="button" className={cls(false, 'ssc-tb-ghost')} title="Open (Ctrl+O)" onClick={onOpen}><i className="fa fa-folder-open-o" aria-hidden="true" /> Open</button>
-        <button type="button" className={cls(false, 'ssc-tb-primary')} title="Save (Ctrl+S)" onClick={onSave}><i className="fa fa-floppy-o" aria-hidden="true" /> Save</button>
+      <div className="ssc-tb-group" role="group" aria-label="View">
+        <button type="button" className={cls()} title="About" aria-label="About" onClick={onAbout}><i className="fa fa-info-circle" aria-hidden="true" /></button>
+        <div ref={zoomWrap} className="ssc-tb-anchor">
+          <button type="button" className={cls(false, 'ssc-tb-zoom')} title="Zoom" aria-label="Zoom" aria-haspopup="menu" aria-expanded={zoomOpen} onClick={() => setZoomOpen((o) => !o)}>
+            {Math.round(zoomPercent)}%<i className="fa fa-angle-down ssc-caret" aria-hidden="true" />
+          </button>
+          {zoomOpen && (
+            <div className="ssc-zoom-menu" role="menu" data-testid="zoom-menu">
+              {zoomItem('Zoom in (+)', onZoomIn)}
+              {zoomItem('Zoom out (−)', onZoomOut)}
+              {zoomItem('Fit (F)', onFit)}
+              {zoomItem('100%', onZoomReset)}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

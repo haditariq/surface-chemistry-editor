@@ -118,3 +118,32 @@ describe('resize grab offset', () => {
     expect(small.action).toMatchObject({ w: 2.2 });
   });
 });
+
+describe('handles on the visible part of a shape', () => {
+  // Visible part of shape a (x -1..1, y -0.5..0.5): x -0.5..0.5, y -0.1..0.3.
+  const insets = { left: 0.25, top: 0.2, right: 0.25, bottom: 0.4 };
+  const fitted = (selection: Selection = only('a')): Ctx => ({ ...ctx(selection), insetsOf: (n) => (n.id === 'a' ? insets : undefined) });
+  it('handlePoint and hitHandle use the visible part', () => {
+    const near = (p: number[], q: number[]) => p.forEach((v, i) => expect(v).toBeCloseTo(q[i]));
+    near(handlePoint(doc.templates[0], 'se', insets), [0.5, -0.1]);
+    near(handlePoint(doc.templates[0], 'n', insets), [0, 0.3]);
+    expect(hitHandle(doc.templates[0], [0.52, -0.12], 0.15, insets)).toBe('se');
+    expect(hitHandle(doc.templates[0], [1, -0.5], 0.15, insets)).toBeNull();
+  });
+  it('a press on the fitted corner starts a resize; the old box corner does not', () => {
+    expect(pointerDown(fitted(), [0.5, -0.1], { shift: false }).gesture).toMatchObject({ kind: 'resize', handle: 'se' });
+    expect(pointerDown(fitted(), [1, -0.5], { shift: false }).gesture.kind).not.toBe('resize');
+  });
+  it('the hovered shape shows the fitted handle', () => {
+    expect(hoverTarget(fitted(EMPTY_SELECTION), [0.5, -0.1])).toEqual({ kind: 'handle', id: 'a', handle: 'se' });
+  });
+  it('dragging the fitted corner moves the visible corner to the pointer; the real box follows', () => {
+    const down = pointerDown(fitted(), [0.5, -0.1], { shift: false });
+    const move = pointerMove(fitted(), down.gesture, [1.5, -0.5]);
+    const a = move.preview!.templates[0];
+    expect(a.x).toBeCloseTo(0.5);
+    expect(a.y).toBeCloseTo(-0.3);
+    expect(a.w).toBeCloseTo(4);
+    expect(a.h).toBeCloseTo(2);
+  });
+});

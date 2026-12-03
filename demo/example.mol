@@ -1,0 +1,17 @@
+
+SurfaceChemistryEditor 1.0
+
+  2  1  0  0  0  0  0  0  0  0999 V2000
+   18.9750   -7.3000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+   19.5250   -3.4000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+M  END
+> <PolymersList>
+0/93/1.00-3.00 1/2/1.00-2.00
+> <TextNode>
+0#k3f9a1#t_93_0#{"blocks":[{"key":"k3f9a1","text":"A-2o4","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+1#p7c2d0#t_2_1#{"blocks":[{"key":"p7c2d0","text":"10% PtPd","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+> </TextNode>
+> <SurfaceChemistry>
+{"v":2,"shapes":[{"atom":0,"template":93,"h":1,"w":3,"label":{"text":"A-2o4","key":"k3f9a1","dx":1.9,"dy":0}},{"atom":1,"template":2,"h":1,"w":2,"label":{"text":"10% PtPd","key":"p7c2d0","dx":1.4,"dy":0}}],"bonds":[{"bond":0,"type":"single","from":[0,0.5],"to":[0,-0.5]}]}
+$$$$

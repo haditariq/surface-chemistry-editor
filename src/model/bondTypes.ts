@@ -33,12 +33,14 @@ export function bondInfo(t: BondType): BondTypeInfo {
   return BOND_TYPES.find((b) => b.type === t)!;
 }
 
-export function bondTypeFromV2000(type: number, stereo: number): BondType {
-  const hit = BOND_TYPES.find((b) => !b.needsV3000 && b.v2000.type === type && b.v2000.stereo === stereo);
-  return hit ? hit.type : 'single';
+export function bondTypeFromV2000(type: number, stereo: number): BondType | null {
+  const hit = BOND_TYPES.find((b) => (b.needsV3000
+    ? b.v3000.type === type && stereo === 0
+    : b.v2000.type === type && b.v2000.stereo === stereo));
+  return hit ? hit.type : null;
 }
 
-export function bondTypeFromV3000(type: number, cfg: number): BondType {
+export function bondTypeFromV3000(type: number, cfg: number): BondType | null {
   const hit = BOND_TYPES.find((b) => b.v3000.type === type && b.v3000.cfg === cfg);
-  return hit ? hit.type : 'single';
+  return hit ? hit.type : null;
 }

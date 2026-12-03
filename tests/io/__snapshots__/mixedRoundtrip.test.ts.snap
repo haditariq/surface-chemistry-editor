@@ -1,0 +1,319 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`pure-surface output > tests/fixtures/corpus/editor-layout.mol is written as before 1`] = `
+"
+SurfaceChemistryEditor 1.0
+
+  3  2  0  0  0  0  0  0  0  0999 V2000
+    5.0000    1.0000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0000   -1.0000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+    0.5000    1.5000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+  3  2  1  0  0  0  0
+M  END
+> <PolymersList>
+0/93/0.80-3.20 1/2/1.00-2.00 2/52/2.50-3.50
+> <TextNode>
+0#r4n8bq#t_93_0#{"blocks":[{"key":"r4n8bq","text":"Base J","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+1#u6w2lc#t_2_1#{"blocks":[{"key":"u6w2lc","text":"Mid K","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+2#e3j5ty#t_52_2#{"blocks":[{"key":"e3j5ty","text":"Top L","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+> </TextNode>
+> <SurfaceChemistry>
+{"v":2,"shapes":[{"atom":0,"template":93,"h":0.8,"w":3.2,"label":{"text":"Base J","key":"r4n8bq","dx":-0.5,"dy":0.6}},{"atom":1,"template":2,"h":1,"w":2,"label":{"text":"Mid K","key":"u6w2lc","dx":-0.7,"dy":-0.8}},{"atom":2,"template":52,"h":2.5,"w":3.5,"label":{"text":"Top L","key":"e3j5ty","dx":-0.7,"dy":0.7}}],"bonds":[{"bond":0,"type":"single","from":[0,0],"to":[0,0]},{"bond":1,"type":"single","from":[0.1,0],"to":[-0.5,-0.1]}]}
+$$$$
+"
+`;
+
+exports[`pure-surface output > tests/fixtures/corpus/indigo-v3000-fontsize.mol is written as before 1`] = `
+"
+SurfaceChemistryEditor 1.0
+
+  2  1  0  0  0  0  0  0  0  0999 V2000
+    3.0000   -2.5000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+    3.1000    1.0000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+M  END
+> <PolymersList>
+0/94/1.00-3.00 1/8/1.00-2.00
+> <TextNode>
+0#g1s7nd#t_94_0#{"blocks":[{"key":"g1s7nd","text":"Base N","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+1#c9m2xv#t_8_1#{"blocks":[{"key":"c9m2xv","text":"Cap M","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+> </TextNode>
+> <SurfaceChemistry>
+{"v":2,"shapes":[{"atom":0,"template":94,"h":1,"w":3,"label":{"text":"Base N","key":"g1s7nd","dx":1.75,"dy":0}},{"atom":1,"template":8,"h":1,"w":2,"label":{"text":"Cap M","key":"c9m2xv","dx":1.25,"dy":0}}],"bonds":[{"bond":0,"type":"single","from":[0,0],"to":[0,0]}]}
+$$$$
+"
+`;
+
+exports[`pure-surface output > tests/fixtures/corpus/k1-a-resized.mol is written as before 1`] = `
+"
+SurfaceChemistryEditor 1.0
+
+  1  0  0  0  0  0  0  0  0  0999 V2000
+    6.2500   -1.5000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+M  END
+> <PolymersList>
+0/1/1.25-2.40
+> <TextNode>
+0#p0c4rt#t_1_0#{"blocks":[{"key":"p0c4rt","text":"Layer D, 5 nm","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+> </TextNode>
+> <SurfaceChemistry>
+{"v":2,"shapes":[{"atom":0,"template":1,"h":1.25,"w":2.4,"label":{"text":"Layer D, 5 nm","key":"p0c4rt","dx":1.45,"dy":0}}],"bonds":[]}
+$$$$
+"
+`;
+
+exports[`pure-surface output > tests/fixtures/corpus/k1-a-template54.mol is written as before 1`] = `
+"
+SurfaceChemistryEditor 1.0
+
+  1  0  0  0  0  0  0  0  0  0999 V2000
+    1.5000    2.2500    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+M  END
+> <PolymersList>
+0/54/1.00-2.00
+> <TextNode>
+0#h2x9pe#t_54_0#{"blocks":[{"key":"h2x9pe","text":"Support B","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+> </TextNode>
+> <SurfaceChemistry>
+{"v":2,"shapes":[{"atom":0,"template":54,"h":1,"w":2,"label":{"text":"Support B","key":"h2x9pe","dx":1.25,"dy":0}}],"bonds":[]}
+$$$$
+"
+`;
+
+exports[`pure-surface output > tests/fixtures/corpus/k1-a-textnodemeta.mol is written as before 1`] = `
+"
+SurfaceChemistryEditor 1.0
+
+  1  0  0  0  0  0  0  0  0  0999 V2000
+    4.0000   -3.0000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+M  END
+> <PolymersList>
+0/1/1.00-2.00
+> <TextNode>
+0#qm3k7a#t_1_0#{"blocks":[{"key":"qm3k7a","text":"Layer one","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+> </TextNode>
+> <SurfaceChemistry>
+{"v":2,"shapes":[{"atom":0,"template":1,"h":1,"w":2,"label":{"text":"Layer one","key":"qm3k7a","dx":1.25,"dy":0}}],"bonds":[]}
+$$$$
+"
+`;
+
+exports[`pure-surface output > tests/fixtures/corpus/k1-null-name-rhash.mol is written as before 1`] = `
+"
+SurfaceChemistryEditor 1.0
+
+  1  0  0  0  0  0  0  0  0  0999 V2000
+   -2.0000    1.0000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+M  END
+> <PolymersList>
+0/9/1.00-2.00
+> <TextNode>
+0#d81wqz#t_9_0#{"blocks":[{"key":"d81wqz","text":"Film C","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+> </TextNode>
+> <SurfaceChemistry>
+{"v":2,"shapes":[{"atom":0,"template":9,"h":1,"w":2,"label":{"text":"Film C","key":"d81wqz","dx":1.25,"dy":0}}],"bonds":[]}
+$$$$
+"
+`;
+
+exports[`pure-surface output > tests/fixtures/corpus/k1-two-shapes-reversed.mol is written as before 1`] = `
+"
+SurfaceChemistryEditor 1.0
+
+  2  0  0  0  0  0  0  0  0  0999 V2000
+   12.0000   -4.0000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+    3.5000   -0.7500    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+M  END
+> <PolymersList>
+0/9/1.00-2.00 1/93/1.00-3.00
+> <TextNode>
+0#m5vn1s#t_9_0#{"blocks":[{"key":"m5vn1s","text":"Core E","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+1#y7ga2k#t_93_1#{"blocks":[{"key":"y7ga2k","text":"Shell F","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+> </TextNode>
+> <SurfaceChemistry>
+{"v":2,"shapes":[{"atom":0,"template":9,"h":1,"w":2,"label":{"text":"Core E","key":"m5vn1s","dx":1.25,"dy":0}},{"atom":1,"template":93,"h":1,"w":3,"label":{"text":"Shell F","key":"y7ga2k","dx":1.75,"dy":0}}],"bonds":[]}
+$$$$
+"
+`;
+
+exports[`pure-surface output > tests/fixtures/corpus/paragraphs-a-rhash.mol is written as before 1`] = `
+"
+SurfaceChemistryEditor 1.0
+
+  2  1  0  0  0  0  0  0  0  0999 V2000
+   -1.0000   -2.0000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.5000    1.7500    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+M  END
+> <PolymersList>
+0/93/1.00-3.00 1/2/1.00-2.00
+> <TextNode>
+0#0002me#t_93_0#{"blocks":[{"key":"0002me","text":"Base I","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+1#0002md#t_2_1#{"blocks":[{"key":"0002md","text":"Top H","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+> </TextNode>
+> <SurfaceChemistry>
+{"v":2,"shapes":[{"atom":0,"template":93,"h":1,"w":3,"label":{"text":"Base I","key":"0002me","dx":1.75,"dy":0}},{"atom":1,"template":2,"h":1,"w":2,"label":{"text":"Top H","key":"0002md","dx":1.25,"dy":0}}],"bonds":[{"bond":0,"type":"single","from":[0,0],"to":[0,0]}]}
+$$$$
+"
+`;
+
+exports[`pure-surface output > tests/fixtures/corpus/paragraphs-subscript.mol is written as before 1`] = `
+"
+SurfaceChemistryEditor 1.0
+
+  2  1  0  0  0  0  0  0  0  0999 V2000
+    2.0000    0.5000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+    2.2500   -3.2500    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+  2  1  1  0  0  0  0
+M  END
+> <PolymersList>
+0/1/1.00-2.00 1/94/1.00-3.00
+> <TextNode>
+0#0002md#t_1_0#{"blocks":[{"key":"0002md","text":"Layer G","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+1#0002me#t_94_1#{"blocks":[{"key":"0002me","text":"X3Y2","type":"unstyled","depth":0,"inlineStyleRanges":[{"offset":1,"length":1,"style":"SUBSCRIPT"},{"offset":3,"length":1,"style":"SUBSCRIPT"}],"entityRanges":[],"data":{}}],"entityMap":{}}
+> </TextNode>
+> <SurfaceChemistry>
+{"v":2,"shapes":[{"atom":0,"template":1,"h":1,"w":2,"label":{"text":"Layer G","key":"0002md","dx":1.25,"dy":0}},{"atom":1,"template":94,"h":1,"w":3,"label":{"text":"X3Y2","runs":[{"t":"X"},{"t":"3","sub":true},{"t":"Y"},{"t":"2","sub":true}],"key":"0002me","dx":1.75,"dy":0}}],"bonds":[{"bond":0,"type":"single","from":[0,0],"to":[0,0]}]}
+$$$$
+"
+`;
+
+exports[`pure-surface output > tests/fixtures/layout_v1.mol is written as before 1`] = `
+"
+SurfaceChemistryEditor 1.0
+
+  2  1  0  0  0  0  0  0  0  0999 V2000
+   18.9750   -7.3000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+   19.5250   -3.4000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+M  END
+> <PolymersList>
+0/93/1.00-3.00 1/2/1.00-2.00
+> <TextNode>
+0#k3f9a1#t_93_0#{"blocks":[{"key":"k3f9a1","text":"A-2o4","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+1#p7c2d0#t_2_1#{"blocks":[{"key":"p7c2d0","text":"10% PtPd","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+> </TextNode>
+> <SurfaceChemistry>
+{"v":2,"shapes":[{"atom":0,"template":93,"h":1,"w":3,"label":{"text":"A-2o4","key":"k3f9a1","dx":1.9,"dy":0}},{"atom":1,"template":2,"h":1,"w":2,"label":{"text":"10% PtPd","key":"p7c2d0","dx":1.4,"dy":0}}],"bonds":[{"bond":0,"type":"single","from":[0,0.5],"to":[0,-0.5]}]}
+$$$$
+"
+`;
+
+exports[`pure-surface output > tests/fixtures/polymer_broken_legacy.mol is written as before 1`] = `
+"
+SurfaceChemistryEditor 1.0
+
+  6  0  0  0  0  0  0  0  0  0999 V2000
+    2.0250   -2.0250    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000    0.0000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000   -2.0000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000   -4.0000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000   -6.0000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000   -8.0000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+M  END
+> <PolymersList>
+0/52/1.50-2.00 1/52/1.50-2.00 2/52/1.50-2.00 3/24/1.00-1.00 4/53/1.50-2.00 5/35/2.00-2.00
+> <SurfaceChemistry>
+{"v":2,"shapes":[{"atom":0,"template":52,"h":1.5,"w":2},{"atom":1,"template":52,"h":1.5,"w":2},{"atom":2,"template":52,"h":1.5,"w":2},{"atom":3,"template":24,"h":1,"w":1},{"atom":4,"template":53,"h":1.5,"w":2},{"atom":5,"template":35,"h":2,"w":2}],"bonds":[]}
+$$$$
+"
+`;
+
+exports[`pure-surface output > tests/fixtures/polymer_multi_template.mol is written as before 1`] = `
+"
+SurfaceChemistryEditor 1.0
+
+  6  0  0  0  0  0  0  0  0  0999 V2000
+    2.0250   -2.0250    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000    0.0000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000   -2.0000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000   -4.0000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000   -6.0000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000   -8.0000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+M  END
+> <PolymersList>
+0/52/1.50-2.00 1/52/1.50-2.00 2/52/1.50-2.00 3/24/1.00-1.00 4/53/1.50-2.00 5/35/2.00-2.00
+> <SurfaceChemistry>
+{"v":2,"shapes":[{"atom":0,"template":52,"h":1.5,"w":2},{"atom":1,"template":52,"h":1.5,"w":2},{"atom":2,"template":52,"h":1.5,"w":2},{"atom":3,"template":24,"h":1,"w":1},{"atom":4,"template":53,"h":1.5,"w":2},{"atom":5,"template":35,"h":2,"w":2}],"bonds":[]}
+$$$$
+"
+`;
+
+exports[`pure-surface output > tests/fixtures/polymer_single_template.mol is written as before 1`] = `
+"
+SurfaceChemistryEditor 1.0
+
+  1  0  0  0  0  0  0  0  0  0999 V2000
+    2.0250   -2.0250    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+M  END
+> <PolymersList>
+0/52/1.50-2.00
+> <SurfaceChemistry>
+{"v":2,"shapes":[{"atom":0,"template":52,"h":1.5,"w":2}],"bonds":[]}
+$$$$
+"
+`;
+
+exports[`pure-surface output > tests/fixtures/sample731.crlf.mol is written as before 1`] = `
+"
+SurfaceChemistryEditor 1.0
+
+  2  1  0  0  0  0  0  0  0  0999 V2000
+   18.9750   -7.3000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+   19.5250   -3.4000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+M  END
+> <PolymersList>
+0/93/1.00-3.00 1/2/1.00-2.00
+> <TextNode>
+0#0002me#t_93_0#{"blocks":[{"key":"0002me","text":"A-2o4","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+1#0002md#t_2_1#{"blocks":[{"key":"0002md","text":"10% PtPd","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+> </TextNode>
+> <SurfaceChemistry>
+{"v":2,"shapes":[{"atom":0,"template":93,"h":1,"w":3,"label":{"text":"A-2o4","key":"0002me","dx":1.75,"dy":0}},{"atom":1,"template":2,"h":1,"w":2,"label":{"text":"10% PtPd","key":"0002md","dx":1.25,"dy":0}}],"bonds":[{"bond":0,"type":"single","from":[0,0],"to":[0,0]}]}
+$$$$
+"
+`;
+
+exports[`pure-surface output > tests/fixtures/sample731.expected.mol is written as before 1`] = `
+"
+SurfaceChemistryEditor 1.0
+
+  2  1  0  0  0  0  0  0  0  0999 V2000
+   18.9750   -7.3000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+   19.5250   -3.4000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+M  END
+> <PolymersList>
+0/93/1.00-3.00 1/2/1.00-2.00
+> <TextNode>
+0#k3f9a1#t_93_0#{"blocks":[{"key":"k3f9a1","text":"A-2o4","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+1#p7c2d0#t_2_1#{"blocks":[{"key":"p7c2d0","text":"10% PtPd","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+> </TextNode>
+> <SurfaceChemistry>
+{"v":2,"shapes":[{"atom":0,"template":93,"h":1,"w":3,"label":{"text":"A-2o4","key":"k3f9a1","dx":1.9,"dy":0}},{"atom":1,"template":2,"h":1,"w":2,"label":{"text":"10% PtPd","key":"p7c2d0","dx":1.4,"dy":0}}],"bonds":[{"bond":0,"type":"single","from":[0,0.5],"to":[0,-0.5]}]}
+$$$$
+"
+`;
+
+exports[`pure-surface output > tests/fixtures/sample731.mol is written as before 1`] = `
+"
+SurfaceChemistryEditor 1.0
+
+  2  1  0  0  0  0  0  0  0  0999 V2000
+   18.9750   -7.3000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+   19.5250   -3.4000    0.0000 R#   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+M  END
+> <PolymersList>
+0/93/1.00-3.00 1/2/1.00-2.00
+> <TextNode>
+0#0002me#t_93_0#{"blocks":[{"key":"0002me","text":"A-2o4","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+1#0002md#t_2_1#{"blocks":[{"key":"0002md","text":"10% PtPd","type":"unstyled","depth":0,"inlineStyleRanges":[],"entityRanges":[],"data":{}}],"entityMap":{}}
+> </TextNode>
+> <SurfaceChemistry>
+{"v":2,"shapes":[{"atom":0,"template":93,"h":1,"w":3,"label":{"text":"A-2o4","key":"0002me","dx":1.75,"dy":0}},{"atom":1,"template":2,"h":1,"w":2,"label":{"text":"10% PtPd","key":"0002md","dx":1.25,"dy":0}}],"bonds":[{"bond":0,"type":"single","from":[0,0],"to":[0,0]}]}
+$$$$
+"
+`;

@@ -17,10 +17,10 @@ describe('hintText', () => {
   });
   it('bond tool names the bond type', () => {
     expect(h({ tool: { kind: 'bond', bondType: 'double' } }))
-      .toBe('Bond (Double Bond): drag from one shape to another · Click a bond to change its type · Esc to finish');
+      .toBe('Bond (Double Bond): drag between shapes, or from a shape to an atom · Click a bond to change its type · Esc to finish');
   });
   it('dragging a bond', () => {
-    expect(h({ tool: { kind: 'bond', bondType: 'single' }, bondDragging: true })).toBe('Release over another shape to connect');
+    expect(h({ tool: { kind: 'bond', bondType: 'single' }, bondDragging: true })).toBe('Release over a shape or an atom to connect');
   });
   it('label editor wins over everything', () => {
     expect(h({ editingLabel: true, bondDragging: true, docEmpty: true })).toBe('Enter to save · Esc to cancel · Ctrl+B/I/U · Ctrl+, sub · Ctrl+. sup');

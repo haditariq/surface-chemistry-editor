@@ -28,7 +28,7 @@ function drag(c: Ctx, from: Vec, to: Vec, mods = noMods) {
 describe('select gestures', () => {
   it('drag one shape produces one moveNodes with total delta', () => {
     const { down, move, up } = drag(ctx(), [0.2, 0.1], [1.2, 0.6]);
-    expect(down.selection).toEqual({ nodes: ['a'], bonds: [], labels: [] });
+    expect(down.selection).toEqual({ nodes: ['a'], bonds: [], labels: [], molecules: [] });
     expect(move.preview!.templates[0]).toMatchObject({ x: 1, y: 0.5 });
     expect(up.action).toEqual({ type: 'moveNodes', ids: ['a'], delta: [1, 0.5] });
   });
@@ -38,7 +38,7 @@ describe('select gestures', () => {
   });
 
   it('drag selected group moves all selected', () => {
-    const c = ctx({ nodes: ['a', 'b'], bonds: [], labels: [] });
+    const c = ctx({ nodes: ['a', 'b'], bonds: [], labels: [], molecules: [] });
     const { down, up } = drag(c, [0, 0.5], [0, 1.5]);
     expect(down.selection).toBeUndefined();
     expect(up.action).toEqual({ type: 'moveNodes', ids: ['a', 'b'], delta: [0, 1] });
@@ -46,7 +46,7 @@ describe('select gestures', () => {
   });
 
   it('shift-press adds to selection', () => {
-    const down = pointerDown(ctx({ nodes: ['a'], bonds: [], labels: [] }), [5, 0], { shift: true });
+    const down = pointerDown(ctx({ nodes: ['a'], bonds: [], labels: [], molecules: [] }), [5, 0], { shift: true });
     expect(down.selection!.nodes.sort()).toEqual(['a', 'b']);
   });
 
@@ -58,18 +58,18 @@ describe('select gestures', () => {
 
   it('press on a bond selects it', () => {
     const down = pointerDown(ctx(), [2.5, 0.05], noMods);
-    expect(down.selection).toEqual({ nodes: [], bonds: ['k'], labels: [] });
+    expect(down.selection).toEqual({ nodes: [], bonds: ['k'], labels: [], molecules: [] });
   });
 
   it('rubber band selects fully contained', () => {
     const { down, up } = drag(ctx(), [-3, -3], [1.5, 3]);
     expect(down.gesture.kind).toBe('rubber');
-    expect(up.selection).toEqual({ nodes: ['a'], bonds: [], labels: [] });
+    expect(up.selection).toEqual({ nodes: ['a'], bonds: [], labels: [], molecules: [] });
     expect(up.action).toBeUndefined();
   });
 
   it('click empty clears selection', () => {
-    const c = ctx({ nodes: ['a'], bonds: [], labels: [] });
+    const c = ctx({ nodes: ['a'], bonds: [], labels: [], molecules: [] });
     const { up } = drag(c, [3, 5], [3, 5]);
     expect(up.selection).toEqual(EMPTY_SELECTION);
   });
@@ -77,26 +77,26 @@ describe('select gestures', () => {
 
 describe('shift selection', () => {
   it('shift-click on a selected shape deselects it and starts no drag', () => {
-    const down = pointerDown(ctx({ nodes: ['a', 'b'], bonds: [], labels: [] }), [5, 0], { shift: true });
-    expect(down.selection).toEqual({ nodes: ['a'], bonds: [], labels: [] });
+    const down = pointerDown(ctx({ nodes: ['a', 'b'], bonds: [], labels: [], molecules: [] }), [5, 0], { shift: true });
+    expect(down.selection).toEqual({ nodes: ['a'], bonds: [], labels: [], molecules: [] });
     expect(down.gesture.kind).toBe('idle');
   });
   it('shift-click on an unselected shape still adds it', () => {
-    const down = pointerDown(ctx({ nodes: ['a'], bonds: [], labels: [] }), [5, 0], { shift: true });
+    const down = pointerDown(ctx({ nodes: ['a'], bonds: [], labels: [], molecules: [] }), [5, 0], { shift: true });
     expect(down.selection!.nodes).toEqual(['a', 'b']);
   });
   it('shift + rubber band adds to the existing selection', () => {
-    const c = ctx({ nodes: ['b'], bonds: [], labels: [] });
+    const c = ctx({ nodes: ['b'], bonds: [], labels: [], molecules: [] });
     const { up } = drag(c, [-3, -3], [1.5, 3], { shift: true });
     expect(up.selection!.nodes.sort()).toEqual(['a', 'b']);
   });
   it('plain rubber band replaces the selection', () => {
-    const c = ctx({ nodes: ['b'], bonds: [], labels: [] });
+    const c = ctx({ nodes: ['b'], bonds: [], labels: [], molecules: [] });
     const { up } = drag(c, [-3, -3], [1.5, 3]);
     expect(up.selection!.nodes).toEqual(['a']);
   });
   it('shift-click on empty canvas keeps the selection', () => {
-    const c = ctx({ nodes: ['a'], bonds: [], labels: [] });
+    const c = ctx({ nodes: ['a'], bonds: [], labels: [], molecules: [] });
     const { up } = drag(c, [3, 5], [3, 5], { shift: true });
     expect(up.selection!.nodes).toEqual(['a']);
   });

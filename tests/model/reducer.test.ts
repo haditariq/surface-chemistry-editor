@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { reduce } from '../../src/model/reducer';
 import { bondTypeFromV2000, bondTypeFromV3000 } from '../../src/model/bondTypes';
 import { EMPTY_DOC, type Doc, type BondEnd } from '../../src/model/types';
+import { mixedDoc } from './mixedDoc';
 
 const end = (node: string): BondEnd => ({ node, anchor: [0, 0.5] });
 
@@ -137,9 +138,54 @@ describe('bond code mapping', () => {
   it('maps codes', () => {
     expect(bondTypeFromV2000(1, 6)).toBe('singleDown');
     expect(bondTypeFromV3000(2, 2)).toBe('doubleCisTrans');
-    expect(bondTypeFromV2000(99, 0)).toBe('single');
-    expect(bondTypeFromV3000(99, 7)).toBe('single');
+    expect(bondTypeFromV2000(99, 0)).toBeNull();
+    expect(bondTypeFromV3000(99, 7)).toBeNull();
     expect(bondTypeFromV3000(9, 0)).toBe('dative');
-    expect(bondTypeFromV2000(9, 0)).toBe('single');
+    expect(bondTypeFromV2000(9, 0)).toBe('dative');
+  });
+});
+
+describe('reduce: molecules and atom bond ends', () => {
+  const doc = mixedDoc();
+  it('moving a molecule translates every atom and nothing else', () => {
+    const d = reduce(doc, { type: 'moveNodes', ids: [], molecules: ['m1'], delta: [1, 2] });
+    expect(d.molecules![0].atoms.map((a) => [a.x, a.y])).toEqual([[4, 2], [5, 2]]);
+    expect(d.templates[0]).toEqual(doc.templates[0]);
+  });
+  it('deleting a molecule removes its shape–atom bonds', () => {
+    const d = reduce(doc, { type: 'deleteItems', templates: [], bonds: [], labels: [], molecules: ['m1'] });
+    expect(d.molecules).toEqual([]); expect(d.bonds).toEqual([]);
+  });
+  it('deleting the shape removes the shape–atom bond and keeps the molecule', () => {
+    const d = reduce(doc, { type: 'deleteItems', templates: ['t1'], bonds: [], labels: [] });
+    expect(d.bonds).toEqual([]); expect(d.molecules).toEqual(doc.molecules);
+  });
+  it('connect refuses a locked R# atom at either end', () => {
+    const mixed = mixedDoc();
+    const locked = { ...mixed, bonds: [], molecules: mixed.molecules!.map((m) => ({ ...m, atoms: m.atoms.map((a) => (a.id === 'a2' ? { ...a, symbol: 'R#' } : a)) })) };
+    const shape = { node: 't1', anchor: [0, 0] as [number, number] };
+    const site = { node: 'a2', anchor: [0, 0] as [number, number] };
+    expect(reduce(locked, { type: 'connect', id: 'b9', from: shape, to: site, bondType: 'single' })).toBe(locked);
+    expect(reduce(locked, { type: 'connect', id: 'b9', from: site, to: shape, bondType: 'single' })).toBe(locked);
+  });
+  it('connect refuses atom–atom', () => {
+    expect(reduce(doc, { type: 'connect', id: 'b9', from: { node: 'a1', anchor: [0, 0] }, to: { node: 'a2', anchor: [0, 0] }, bondType: 'single' })).toBe(doc);
+  });
+  it('connect refuses the same atom on both ends and accepts shape–atom', () => {
+    expect(reduce(doc, { type: 'connect', id: 'b9', from: { node: 'a1', anchor: [0, 0] }, to: { node: 'a1', anchor: [0, 0] }, bondType: 'single' })).toBe(doc);
+    const d = reduce(doc, { type: 'connect', id: 'b9', from: { node: 't1', anchor: [0, 0] }, to: { node: 'a2', anchor: [0, 0] }, bondType: 'single' });
+    expect(d.bonds.map((b) => b.id)).toEqual(['b1', 'b9']);
+  });
+  it('connect normalises an atom end anchor to [0,0] and keeps the shape anchor', () => {
+    const d = reduce(doc, { type: 'connect', id: 'b9', from: { node: 'a2', anchor: [0.3, -0.2] }, to: { node: 't1', anchor: [0.5, 0.1] }, bondType: 'single' });
+    expect(d.bonds[1]).toEqual({ id: 'b9', type: 'single', from: { node: 'a2', anchor: [0, 0] }, to: { node: 't1', anchor: [0.5, 0.1] } });
+  });
+  it('moving and resizing a shape keeps atom-end anchors at [0,0]', () => {
+    const resized = reduce(doc, { type: 'resizeNode', id: 't1', x: 0, y: 0, w: 2, h: 2 });
+    expect(resized.bonds[0].to.anchor).toEqual([0, 0]);
+    expect(resized.molecules).toEqual(doc.molecules);
+    const moved = reduce(doc, { type: 'moveNodes', ids: ['t1'], delta: [1, 1] });
+    expect(moved.bonds[0].to.anchor).toEqual([0, 0]);
+    expect(moved.molecules).toEqual(doc.molecules);
   });
 });

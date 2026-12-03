@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-const SHOTS = '/home/haditariq/.claude/tasks/ssc-editor/sdd';
+const SHOTS = 'test-results/shots';
 const sample731 = readFileSync('tests/fixtures/sample731.mol', 'utf8');
 
 const NATIVE = {
@@ -24,6 +24,7 @@ const box = async (page: Page, sel: string) => {
 };
 const centre = (b: { x: number; y: number; width: number; height: number }): [number, number] => [b.x + b.width / 2, b.y + b.height / 2];
 const hint = (page: Page) => page.getByTestId('hint-text').innerText();
+const hintBar = (page: Page) => page.getByTestId('hint-text');
 const cursor = (page: Page) => page.getByTestId('canvas').evaluate((el) => (el as SVGElement).style.cursor);
 
 async function start(page: Page) {
@@ -34,7 +35,7 @@ async function start(page: Page) {
 async function load(page: Page, how: 'native' | 'sample') {
   if (how === 'native') await page.evaluate((d) => (window as any).surfaceEditor.setDocument(d), NATIVE);
   else await page.evaluate((m) => (window as any).surfaceEditor.setMolecule(m), sample731);
-  await page.getByTitle('Fit (F)').click();
+  await fit(page);
   await expect(page.locator('[data-node]').first()).toBeVisible();
   await page.waitForFunction(() => [...document.querySelectorAll('[data-node]')].every((n) => n.getAttribute('href')));
 }
@@ -187,19 +188,19 @@ test('hint bar follows the tool: B for bond, T for text, Esc back', async ({ pag
   const select = await hint(page);
   expect(select).toContain('Right-click for more');
   await page.keyboard.press('b');
-  expect(await hint(page)).toBe('Bond (Single Bond): drag from one shape to another · Click a bond to change its type · Esc to finish');
+  await expect(hintBar(page)).toHaveText('Bond (Single Bond): drag between shapes, or from a shape to an atom · Click a bond to change its type · Esc to finish');
   await page.keyboard.press('2');
-  expect(await hint(page)).toContain('Bond (Double Bond)');
+  await expect(hintBar(page)).toContainText('Bond (Double Bond)');
   await page.keyboard.press('Escape');
-  expect(await hint(page)).toBe(select);
+  await expect(hintBar(page)).toHaveText(select);
   await page.keyboard.press('t');
-  expect(await hint(page)).toBe('Text: click a shape to add or edit its label · Esc to finish');
+  await expect(hintBar(page)).toHaveText('Text: click a shape to add or edit its label · Esc to finish');
   await page.mouse.click(700, 600);
-  expect(await hint(page)).toBe('Labels belong to a shape — click a shape to label it');
+  await expect(hintBar(page)).toHaveText('Labels belong to a shape — click a shape to label it');
   await page.keyboard.press('Escape');
   const [cx, cy] = centre(await box(page, '[data-node="a"]'));
   await page.mouse.move(cx, cy);
-  expect(await hint(page)).toBe('Drag to move · Double-click to edit label · Alt+double-click to replace');
+  await expect(hintBar(page)).toHaveText('Drag to move · Double-click to edit label · Alt+double-click to replace');
 });
 
 test('hint while dragging a bond', async ({ page }) => {
@@ -208,8 +209,30 @@ test('hint while dragging a bond', async ({ page }) => {
   await page.keyboard.press('b');
   const [ax, ay] = centre(await box(page, '[data-node="a"]'));
   await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(ax + 60, ay + 40, { steps: 4 });
-  expect(await hint(page)).toBe('Release over another shape to connect');
+  await expect(hintBar(page)).toHaveText('Release over a shape or an atom to connect');
   await page.mouse.up();
+});
+
+// A collapsed space has no characters, so the browser would ignore its dy and shift the text after it.
+test('a sub or sup run of spaces does not shift the label text after it', async ({ page }) => {
+  await start(page);
+  const cases = [
+    [{ text: 'a ' }, { text: '  ', sub: true }, { text: 'b' }],
+    [{ text: 'a ' }, { text: '  ', sup: true }, { text: 'b' }],
+    [{ text: ' ', sub: true }, { text: 'b' }],
+    [{ text: 'a' }, { text: '2 ', sub: true }, { text: ' ' }, { text: 'x', sup: true }, { text: 'b' }],
+  ];
+  for (const [i, runs] of cases.entries()) {
+    const id = `spaces-${i}`; // a new id per case, so the previous case's label cannot be measured
+    await page.evaluate((d) => (window as any).surfaceEditor.setDocument(d), { ...NATIVE, labels: [{ ...NATIVE.labels[0], id, runs }] });
+    const text = page.locator(`[data-label="${id}"]`);
+    await expect(text.locator('tspan')).toHaveCount(runs.length);
+    const shift = await text.evaluate((el) => {
+      const t = el as unknown as SVGTextElement;
+      return t.getStartPositionOfChar(t.getNumberOfChars() - 1).y - Number(t.getAttribute('y'));
+    });
+    expect(Math.abs(shift), JSON.stringify(runs)).toBeLessThan(0.05);
+  }
 });
 
 test('text tool: click the lower shape of sample731, type X, Enter -> label X, tool still Text', async ({ page }) => {
@@ -304,13 +327,15 @@ test('hovering a shape shows resize handles; dragging the bottom-right one resiz
   await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
   await expect(page.getByTestId('hover-handles')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/task-14b-hover-handles.png` });
+  // The handles sit on the visible part of the picture (the hover box).
+  const v = (await page.getByTestId('hover-node').boundingBox())!;
   // approach the corner from just outside: the handles must stay
-  await page.mouse.move(r.x + r.width + 3, r.y + r.height + 3, { steps: 5 });
+  await page.mouse.move(v.x + v.width + 3, v.y + v.height + 3, { steps: 5 });
   await expect(page.getByTestId('hover-handles')).toBeVisible();
   expect(await cursor(page)).toBe('nwse-resize');
   await page.mouse.down();
-  await page.mouse.move(r.x + r.width + 23, r.y + r.height + 23, { steps: 4 });
-  await page.mouse.move(r.x + r.width + 43, r.y + r.height + 43, { steps: 4 });
+  await page.mouse.move(v.x + v.width + 23, v.y + v.height + 23, { steps: 4 });
+  await page.mouse.move(v.x + v.width + 43, v.y + v.height + 43, { steps: 4 });
   await page.mouse.up();
   const after = (await doc(page)).templates.find((t) => t.id === lower.id)!;
   expect(after.w).toBeGreaterThan(before.w);
@@ -337,31 +362,62 @@ test('Add to canvas with an empty drawing adds no undo step', async ({ page }) =
   expect(await page.getByTitle('Undo (Ctrl+Z)').isDisabled()).toBe(before);
 });
 
-test('toolbar tooltips, labels and the text button', async ({ page }) => {
+test('toolbar in Ketcher order: icon buttons with tooltips, file first, about and zoom menu last', async ({ page }) => {
   await start(page);
-  for (const t of ['Select (Esc)', 'Bond (B)', 'Text (T): click a shape to add or edit its label', 'Undo (Ctrl+Z)', 'Redo (Ctrl+Y)', 'Delete (Del)',
-    'Zoom in (+)', 'Zoom out (−)', 'Fit (F)', 'Open (Ctrl+O)', 'Save (Ctrl+S)']) {
-    await expect(page.getByTitle(t, { exact: true })).toHaveCount(1);
+  const titles = await page.getByRole('toolbar', { name: 'Editor tools' }).locator('button').evaluateAll(
+    (bs) => bs.map((b) => b.getAttribute('title')));
+  expect(titles).toEqual(['Open (Ctrl+O)', 'Save (Ctrl+S)', 'Undo (Ctrl+Z)', 'Redo (Ctrl+Y)', 'Delete (Del)', 'Select (Esc)',
+    'Text (T): click a shape to add or edit its label', 'Bond (B)', 'About', 'Zoom']);
+  // Icon-only, like Ketcher: the name is for screen readers and the tooltip, not shown as text.
+  for (const name of ['Open', 'Save', 'Select', 'Text', 'Bond']) {
+    const b = page.getByRole('button', { name, exact: true });
+    await expect(b).toHaveCount(1);
+    await expect(b).toHaveText('');
   }
-  await expect(page.getByTitle('Select (Esc)')).toContainText('Select');
-  await expect(page.getByTitle('Open (Ctrl+O)')).toContainText('Open');
-  await expect(page.getByTitle('Save (Ctrl+S)')).toContainText('Save');
   await expect(page.getByTitle('Select (Esc)')).toHaveClass(/active/);
+  await expect(page.getByRole('button', { name: 'Zoom' })).toHaveText(/^\d+%$/);
 });
+
+test('the zoom menu zooms in, out, to fit and to 100%', async ({ page }) => {
+  await start(page);
+  await load(page, 'sample');
+  const percent = async () => Number((await page.getByRole('button', { name: 'Zoom' }).innerText()).replace('%', ''));
+  const pick = async (item: string) => {
+    await page.getByRole('button', { name: 'Zoom' }).click();
+    await page.getByRole('menuitem', { name: item }).click();
+    await expect(page.getByRole('menu')).toHaveCount(0);
+  };
+  await pick('100%');
+  expect(await percent()).toBe(100);
+  await pick('Zoom in (+)');
+  expect(await percent()).toBe(125);
+  await pick('Zoom out (−)');
+  expect(await percent()).toBe(100);
+  await pick('Fit (F)');
+  expect(await percent()).toBeLessThan(100);
+  await expect(page.getByTestId('zoom-percent')).toHaveText(`${await percent()}%`);
+});
+
+/** Fit through the zoom menu. */
+async function fit(page: Page) {
+  await page.getByRole('button', { name: 'Zoom' }).click();
+  await page.getByRole('menuitem', { name: 'Fit (F)' }).click();
+}
 
 test('after a pointer click on a thumbnail or toolbar button, Space pans right away', async ({ page }) => {
   await start(page);
   await firstThumb(page).click();
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
-  await page.getByTitle('Fit (F)').click();
+  await page.getByTitle('Text (T): click a shape to add or edit its label').click();
+  await page.getByTitle('Select (Esc)').click();
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
   await page.keyboard.down(' ');
   expect(await cursor(page)).toBe('grab');
   await page.keyboard.up(' ');
   // Keyboard activation keeps focus on the button for keyboard users.
-  await page.getByTitle('Fit (F)').focus();
+  await page.getByTitle('Select (Esc)').focus();
   await page.keyboard.press('Enter');
-  expect(await page.evaluate(() => document.activeElement?.getAttribute('title'))).toBe('Fit (F)');
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('title'))).toBe('Select (Esc)');
 });
 
 test('label editor: Ctrl+, / Ctrl+. format, buttons show the active format, hint shown', async ({ page }) => {

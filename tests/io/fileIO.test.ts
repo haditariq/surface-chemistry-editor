@@ -1,13 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { parseCatalog } from '../../src/catalog/catalog';
-import { parseAny, serialize, mergeDocs } from '../../src/io/fileIO';
+import { parseAny, serialize, mergeDocs, unsupportedMessage } from '../../src/io/fileIO';
 import { readMolfile } from '../../src/io/molfileReader';
 import { fromNative } from '../../src/io/nativeFormat';
 import { writeMolfile } from '../../src/io/molfileWriter';
 import { createHistory, commit, undo } from '../../src/model/history';
 import { reduce } from '../../src/model/reducer';
 import type { Doc } from '../../src/model/types';
+import { mixedDoc } from '../model/mixedDoc';
+import { MergeConflictError } from '../../src/model/merge';
 
 const catalog = parseCatalog(JSON.parse(readFileSync('public/catalog/surfaceChemistryShapes.json', 'utf8')), './');
 const sample = readFileSync('tests/fixtures/sample731.mol', 'utf8');
@@ -58,10 +60,23 @@ describe('parseAny', () => {
     expect('error' in parseAny('{"a":1}', catalog)).toBe(true);
     expect('error' in parseAny('{ broken', catalog)).toBe(true);
   });
-  it('refuses a molfile with real atoms instead of turning them into beads', () => {
-    const r = parseAny(readFileSync('tests/fixtures/mixed_atoms_v3000.mol', 'utf8'), catalog);
-    expect('error' in r).toBe(true);
-    if ('error' in r) expect(r.error).toMatch(/atoms.*Ketcher/);
+  it('refuses a molfile with an S-group it cannot keep instead of dropping it', () => {
+    const text = readFileSync('tests/fixtures/mixed_atoms_v2000.mol', 'utf8').replace('M  END', 'M  STY  1   1 SUP\nM  END');
+    const r = parseAny(text, catalog);
+    expect(r).toEqual({ error: unsupportedMessage(['S-group']) });
+    expect(unsupportedMessage(['S-group', 'atom L'])).toBe(
+      'This structure uses features the surface editor cannot keep (S-group, atom L). It was left unchanged — open it in Ketcher to edit it.');
+  });
+  it('opens mixed molfiles with shapes and molecules', () => {
+    for (const f of ['mixed_atoms_v2000.mol', 'mixed_atoms_v3000.mol']) {
+      const r = parseAny(readFileSync(`tests/fixtures/${f}`, 'utf8'), catalog);
+      expect('error' in r).toBe(false);
+      if (!('error' in r)) expect(r.doc.molecules!.length).toBeGreaterThan(0);
+    }
+  });
+  it('opens a molecule-only molfile', () => {
+    const r = parseAny('\n  test\n\n  1  0  0  0  0  0  0  0  0  0999 V2000\n    0.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\nM  END\n', catalog);
+    expect(r).toMatchObject({ kind: 'mol', doc: { templates: [], molecules: [{ atoms: [{ symbol: 'C' }] }] } });
   });
   it('sdf with two records takes the first', () => {
     const r = parseAny(`${sample.trimEnd()}\n$$$$\n${sample.trimEnd()}\n$$$$\n`, catalog);
@@ -107,6 +122,47 @@ describe('mergeDocs', () => {
   it('reducing the same merge action twice gives deep-equal docs', () => {
     const action = { type: 'merge' as const, merged: mergeDocs(base, incoming, seq()) };
     expect(reduce(base, action)).toEqual(reduce(base, action));
+  });
+  it('copies molecules with fresh ids, the same shift, and no src', () => {
+    const mixed = mixedDoc();
+    const withSrc: Doc = { ...mixed, templates: mixed.templates.map((t) => ({ ...t, src: 0 })), bonds: mixed.bonds.map((x) => ({ ...x, src: 0 })) };
+    const m = mergeDocs(withSrc, withSrc, seq());
+    const [, added] = m.molecules!;
+    const shift = m.templates[1].x - m.templates[0].x;
+    expect(shift).toBeCloseTo(4 + 1 - -0.5, 6); // content spans x -0.5..4 (shape edge to atom a2)
+    expect(added.atoms.map((a) => [a.x - shift, a.y])).toEqual([[3, 0], [4, 0]]);
+    expect(added.id).not.toBe('m1');
+    expect(added.atoms.map((a) => a.id)).not.toContain('a1');
+    expect(added.bonds[0]).toMatchObject({ a: added.atoms[0].id, b: added.atoms[1].id, code: 1, stereo: 0 });
+    expect(m.bonds[1]).toMatchObject({ from: { node: m.templates[1].id }, to: { node: added.atoms[0].id, anchor: [0, 0] } });
+    for (const x of [m.templates[1], m.bonds[1], ...added.atoms, ...added.bonds]) expect('src' in x).toBe(false);
+    expect(m.molecules![0]).toEqual(mixed.molecules![0]);
+  });
+  it('adds a molecules-only drawing next to the base content', () => {
+    const { templates: _t, bonds: _b, ...rest } = mixedDoc();
+    const molOnly: Doc = { ...rest, templates: [], bonds: [] }; // atoms at x 3..4
+    const m = mergeDocs(mixedDoc(), molOnly, seq());
+    expect(m.molecules).toHaveLength(2);
+    expect(m.molecules![1].atoms.map((a) => a.x)).toEqual([5, 6]); // base ends at x 4, +1 gap
+  });
+  it('refuses to combine V2000 and V3000 molecules', () => {
+    const v2 = { ...mixedDoc(), source: { version: 2000 as const } };
+    const v3 = { ...mixedDoc(), source: { version: 3000 as const } };
+    expect(() => mergeDocs(v2, v3, seq())).toThrow('Cannot combine V2000 and V3000 molecules — open the file separately');
+    expect(() => mergeDocs(v3, v2, seq())).toThrow(MergeConflictError);
+    expect(() => mergeDocs({ ...mixedDoc(), source: undefined }, v3, seq())).toThrow('Cannot combine'); // no source = V2000
+    expect(mergeDocs(v3, v3, seq()).source).toEqual({ version: 3000 });
+  });
+  it('a base without molecules adopts the incoming source version', () => {
+    const v3 = { ...mixedDoc(), source: { version: 3000 as const } };
+    expect(mergeDocs({ templates: [], bonds: [], labels: [] }, v3, seq()).source).toEqual({ version: 3000 });
+    const chiral = { ...mixedDoc(), source: { version: 2000 as const, chiral: 1 as const } };
+    expect(mergeDocs({ templates: [], bonds: [], labels: [] }, chiral, seq()).source).toEqual({ version: 2000, chiral: 1 });
+    expect(mergeDocs({ ...base, source: { version: 2000 } }, v3, seq()).source).toEqual({ version: 3000 });
+    expect('source' in mergeDocs({ ...base, source: { version: 3000 } }, { ...mixedDoc(), source: undefined }, seq())).toBe(false);
+    // incoming without molecules never changes the base source, whatever its version
+    const surfaceV3 = { ...base, source: { version: 3000 as const } };
+    expect(mergeDocs({ ...mixedDoc(), source: { version: 2000 } }, surfaceV3, seq()).source).toEqual({ version: 2000 });
   });
   it('merge action is one undo step', () => {
     let h = createHistory(base);
