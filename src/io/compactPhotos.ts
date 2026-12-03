@@ -1,6 +1,9 @@
 /** Largest side, in px, of a photo inside a saved picture. A shape is shown at about 50-100 px, while some
  * templates embed a 1000 px photo of about 1 MB. */
 export const PHOTO_SIZE = 300;
+/** Largest side, in px, of a photo inside a shape file (public/polymerShapes, see scripts/compact-shapes.ts): large
+ * enough for a 1x1 shape at the highest zoom on a high-DPI screen. */
+export const SHAPE_PHOTO_SIZE = 500;
 
 const PHOTO = /(data:image\/png;base64,)((?:[A-Za-z0-9+/=\s]|&#1[03];)+)/g;
 

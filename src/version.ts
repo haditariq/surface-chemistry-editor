@@ -1,4 +1,5 @@
-export interface VersionInfo { version: string; channel: 'production' | 'development'; buildDate: string }
+/** buildDate (YYYY-MM-DD) and buildTime (HH:MM) are in UTC. */
+export interface VersionInfo { version: string; channel: 'production' | 'development'; buildDate: string; buildTime: string }
 
 /** Set when the editor is built (see vite.config.ts). */
 declare const __SSC_VERSION__: VersionInfo;

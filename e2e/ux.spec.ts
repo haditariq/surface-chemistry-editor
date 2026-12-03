@@ -366,10 +366,10 @@ test('toolbar in Ketcher order: icon buttons with tooltips, file first, about an
   await start(page);
   const titles = await page.getByRole('toolbar', { name: 'Editor tools' }).locator('button').evaluateAll(
     (bs) => bs.map((b) => b.getAttribute('title')));
-  expect(titles).toEqual(['Open (Ctrl+O)', 'Save (Ctrl+S)', 'Undo (Ctrl+Z)', 'Redo (Ctrl+Y)', 'Delete (Del)', 'Select (Esc)',
+  expect(titles).toEqual(['Open (Ctrl+O)', 'Save (Ctrl+S)', 'Undo (Ctrl+Z)', 'Redo (Ctrl+Y)', 'Delete (Del)', 'Clear canvas (Ctrl+Del)', 'Select (Esc)',
     'Text (T): click a shape to add or edit its label', 'Bond (B)', 'About', 'Zoom']);
   // Icon-only, like Ketcher: the name is for screen readers and the tooltip, not shown as text.
-  for (const name of ['Open', 'Save', 'Select', 'Text', 'Bond']) {
+  for (const name of ['Open', 'Save', 'Clear canvas', 'Select', 'Text', 'Bond']) {
     const b = page.getByRole('button', { name, exact: true });
     await expect(b).toHaveCount(1);
     await expect(b).toHaveText('');
@@ -480,4 +480,29 @@ test('a label dragged to the top edge is edited inside the canvas, never over th
   await page.screenshot({ path: `${SHOTS}/task-14c-label-editor-top-edge.png` });
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('label-editor')).toHaveCount(0);
+});
+
+test('Clear canvas: button and Ctrl+Del empty the drawing, Ctrl+Z restores it; off when empty or protected', async ({ page }) => {
+  await start(page);
+  const clear = page.getByRole('button', { name: 'Clear canvas' });
+  await expect(clear).toBeDisabled();
+  await load(page, 'native');
+  await expect(clear).toBeEnabled();
+  await clear.click();
+  expect(await doc(page)).toMatchObject({ templates: [], bonds: [], labels: [] });
+  expect(await page.evaluate(() => (window as any).surfaceEditor.isEmpty())).toBe(true);
+  await expect(page.locator('[data-node]')).toHaveCount(0);
+  await expect(clear).toBeDisabled();
+  await page.keyboard.press('Control+z');
+  expect((await doc(page)).templates).toHaveLength(2);
+  expect((await doc(page)).bonds).toHaveLength(1);
+  await page.keyboard.press('Control+Delete');
+  expect((await doc(page)).templates).toHaveLength(0);
+  // A protected file keeps its original molfile, so it cannot be cleared.
+  const protectedMol = readFileSync('tests/fixtures/mixed_atoms_v2000.mol', 'utf8').replace('M  END', 'M  STY  1   1 SUP\nM  END');
+  await page.evaluate((m) => (window as any).surfaceEditor.setMolecule(m), protectedMol);
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(clear).toBeDisabled();
+  await page.keyboard.press('Control+Delete');
+  expect(await page.evaluate(() => (window as any).surfaceEditor.getMolfile())).toBe(protectedMol);
 });

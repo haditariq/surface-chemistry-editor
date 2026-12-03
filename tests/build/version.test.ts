@@ -13,12 +13,12 @@ const NOW = new Date('2026-12-01T23:30:00Z');
 describe('version', () => {
   it('a production build has the production version', () => {
     expect(resolveVersion({ version: '1.0.0', devVersion: '0.4.2' }, 'production', NOW))
-      .toEqual({ version: '1.0.0', channel: 'production', buildDate: '2026-12-01' });
+      .toEqual({ version: '1.0.0', channel: 'production', buildDate: '2026-12-01', buildTime: '23:30' });
   });
 
   it('a development build has the development version', () => {
     expect(resolveVersion({ version: '1.0.0', devVersion: '0.4.2' }, 'development', NOW))
-      .toEqual({ version: '0.4.2', channel: 'development', buildDate: '2026-12-01' });
+      .toEqual({ version: '0.4.2', channel: 'development', buildDate: '2026-12-01', buildTime: '23:30' });
   });
 
   it.each(['1.0.0', '1.2.3', '0.1', 'v0.1.0', '', undefined])('a development version of %j is refused', (devVersion) => {
@@ -40,8 +40,8 @@ describe('version', () => {
   });
 
   it('the label marks development builds only', () => {
-    expect(versionLabel({ version: '0.4.2', channel: 'development', buildDate: '2026-12-01' })).toBe('v0.4.2-dev');
-    expect(versionLabel({ version: '1.0.0', channel: 'production', buildDate: '2026-12-01' })).toBe('v1.0.0');
+    expect(versionLabel({ version: '0.4.2', channel: 'development', buildDate: '2026-12-01', buildTime: '23:30' })).toBe('v0.4.2-dev');
+    expect(versionLabel({ version: '1.0.0', channel: 'production', buildDate: '2026-12-01', buildTime: '23:30' })).toBe('v1.0.0');
   });
 
   it.each([
@@ -57,7 +57,7 @@ describe('version', () => {
       const run = spawnSync('npm', ['run', script, '--', '--outDir', out, '--emptyOutDir'], { env, encoding: 'utf8' });
       expect(run.status, run.stderr).toBe(0);
       const js = readdirSync(join(out, 'assets')).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(out, 'assets', f), 'utf8')).join('\n');
-      const info = /\{\s*version:\s*["'`]([^"'`]+)["'`],\s*channel:\s*["'`](\w+)["'`],\s*buildDate:\s*["'`](\d{4}-\d\d-\d\d)["'`]\s*\}/.exec(js);
+      const info = /\{\s*version:\s*["'`]([^"'`]+)["'`],\s*channel:\s*["'`](\w+)["'`],\s*buildDate:\s*["'`](\d{4}-\d\d-\d\d)["'`],\s*buildTime:\s*["'`](\d\d:\d\d)["'`]\s*\}/.exec(js);
       expect(info?.slice(1, 3)).toEqual([version(), channel]);
     } finally { rmSync(out, { recursive: true, force: true }); }
   }, 120_000);

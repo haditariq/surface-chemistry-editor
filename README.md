@@ -60,7 +60,7 @@ const editor = document.getElementById('surface-editor').contentWindow.surfaceEd
 await editor.setMolecule(molfile);       // load a molfile (resets undo history)
 const mol = editor.getMolfile();         // current drawing as a molfile (synchronous)
 const svg = await editor.getSVG();       // picture of the drawing, shapes embedded
-editor.version;                          // { version, channel, buildDate }
+editor.version;                          // { version, channel, buildDate, buildTime } (UTC)
 editor.isEmpty();                        // true when there is nothing to save
 const json = editor.getDocument();       // native JSON document
 editor.setDocument(json);
@@ -175,6 +175,7 @@ Empty or white-space-only input is not affected: it is a new, empty drawing.
 | `B` | Bond tool |
 | `F` | Fit drawing to view (zooms to 60% at most; zoom in by hand for more) |
 | `Del` / `Backspace` | Delete selection |
+| `Ctrl+Del` | Clear canvas (also the eraser button; undo with `Ctrl+Z`) |
 | `Ctrl+Z` / `Ctrl+Y` | Undo / redo |
 | `Ctrl+S` / `Ctrl+O` | Save / open dialog |
 | `Ctrl+V` | Paste a molfile or editor JSON onto the canvas, like "Add to canvas" (one undo step). A paste that cannot be added opens the Open dialog with the text and the reason |
@@ -258,7 +259,9 @@ recognise client-rendered surface chemistry pictures.
 
 The shape catalog lives in `public/catalog/surfaceChemistryShapes.json`, and the SVG files in
 `public/polymerShapes/{basic,semantic}/`. They come from Chemotion ELN and are AGPL-licensed (see
-[License](#license)). `npm run sync-templates -- <path-to-host-checkout>` copies
+[License](#license)). `npm run compact-shapes` scales the photos inside the shape files down to at most 500 px
+(enough for the highest zoom on a high-DPI screen); `tests/build/shapeAssets.test.ts` keeps them there.
+`npm run sync-templates -- <path-to-host-checkout>` copies
 both from a host application's `public/` folder and writes `public/catalog/manifest.json` with
 checksums.
 
@@ -295,13 +298,13 @@ npx playwright test --browser=firefox
 
 ## Versions
 
-The status bar shows the version of the editor, and its tooltip shows the build date. Hosts can read both
+The status bar shows the version of the editor, and its tooltip (and the About dialog) shows the build date and time in UTC. Hosts can read both
 from `surfaceEditor.version`. Both numbers are in `package.json`:
 
 | Field | Used by | Shown as |
 |---|---|---|
 | `devVersion` | `npm run dev`, `npm run build:dev` | `v0.1.0-dev`. It must stay below 1 (`0.x.y`); raise it by hand when you share a new development build. |
-| `version` | `npm run build`, `npm run release`, `npm run build:site` | `v1.0.0`. It stays at 1.0.0 until the maintainers decide otherwise; tell production builds apart by their build date. |
+| `version` | `npm run build`, `npm run release`, `npm run build:site` | `v1.0.0`. It stays at 1.0.0 until the maintainers decide otherwise; tell production builds apart by their build date and time. |
 
 A build stops if one of these numbers is outside its range. The version is not written to molfiles.
 

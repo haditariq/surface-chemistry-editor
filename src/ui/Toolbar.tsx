@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { BondType } from '../model/types';
+import { isDocEmpty } from '../model/types';
 import { BondIcon } from './BondIcon';
 import { BondMenu } from './BondMenu';
 import type { Tool } from './editorState';
@@ -38,10 +39,12 @@ export interface ToolbarProps {
   /** Back to 100%. */
   onZoomReset(): void;
   zoomPercent: number;
+  /** A protected file is shown: its original molfile must stay, so it cannot be cleared. */
+  locked?: boolean;
 }
 
-export function Toolbar({ onSave, onOpen, onAbout, onZoomIn, onZoomOut, onFit, onZoomReset, zoomPercent }: ToolbarProps) {
-  const { state, setTool, undo, redo, dispatch } = useEditor();
+export function Toolbar({ onSave, onOpen, onAbout, onZoomIn, onZoomOut, onFit, onZoomReset, zoomPercent, locked = false }: ToolbarProps) {
+  const { state, setTool, undo, redo, dispatch, clear } = useEditor();
   const [bondOpen, setBondOpen] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -92,6 +95,9 @@ export function Toolbar({ onSave, onOpen, onAbout, onZoomIn, onZoomOut, onFit, o
           type="button" className={cls()} title="Delete (Del)" aria-label="Delete" disabled={!hasSelection}
           onClick={() => dispatch({ type: 'deleteItems', templates: selection.nodes, bonds: selection.bonds, labels: selection.labels, molecules: selection.molecules })}
         ><i className="fa fa-trash-o" aria-hidden="true" /></button>
+        <button type="button" className={cls()} title="Clear canvas (Ctrl+Del)" aria-label="Clear canvas" disabled={locked || isDocEmpty(history.present)} onClick={clear}>
+          <i className="fa fa-eraser" aria-hidden="true" />
+        </button>
       </div>
       <span className="ssc-tb-divider" aria-hidden="true" />
       <div className="ssc-tb-group" role="group" aria-label="Tools">

@@ -98,6 +98,7 @@ export function App(props: AppProps) {
     setSelection: (selection) => rawDispatch({ type: 'setSelection', selection }),
     undo: () => rawDispatch({ type: 'undo' }),
     redo: () => rawDispatch({ type: 'redo' }),
+    clear: () => rawDispatch({ type: 'clear' }),
   }), [state]);
 
   const embedRef = useRef<EmbedHandle | null>(null);
@@ -167,6 +168,7 @@ export function App(props: AppProps) {
         }
         else if (k === 'z') { e.preventDefault(); e.shiftKey ? ed.redo() : ed.undo(); }
         else if (k === 'y') { e.preventDefault(); ed.redo(); }
+        else if (e.key === 'Delete') { e.preventDefault(); ed.clear(); }
         return;
       }
       if (e.altKey) return;
@@ -334,7 +336,8 @@ export function App(props: AppProps) {
     <EditorContext.Provider value={api}>
       <div className="ssc-app">
         <Toolbar onSave={() => setSaveOpen(true)} onOpen={() => setOpenOpen(true)} onAbout={() => setAboutOpen(true)} onZoomIn={onZoomIn} onZoomOut={onZoomOut} onFit={onFit}
-          onZoomReset={() => viewport.zoomBy(40 / viewport.scale)} zoomPercent={(viewport.scale / 40) * 100} />
+          onZoomReset={() => viewport.zoomBy(40 / viewport.scale)} zoomPercent={(viewport.scale / 40) * 100}
+          locked={protectedMsg !== null} />
         <div className="ssc-main">
         <ShapePanel catalog={catalog} scale={viewport.scale} onClick={clickShape} onDrop={dropShape}
           overCanvas={(x, y) => canvasPoint(x, y) !== null} />

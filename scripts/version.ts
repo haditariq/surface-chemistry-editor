@@ -15,5 +15,5 @@ export function resolveVersion(pkg: { version?: string; devVersion?: string }, c
   if (channel === 'development' && !/^0\.\d+\.\d+$/.test(version)) {
     throw new Error(`devVersion in package.json must be below 1 (0.x.y), not "${version}"`);
   }
-  return { version, channel, buildDate: now.toISOString().slice(0, 10) };
+  return { version, channel, buildDate: now.toISOString().slice(0, 10), buildTime: now.toISOString().slice(11, 16) };
 }

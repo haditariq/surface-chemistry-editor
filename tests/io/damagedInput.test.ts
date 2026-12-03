@@ -176,7 +176,7 @@ describe('setMolecule keeps a damaged file unchanged', () => {
   beforeEach(() => {
     vi.stubGlobal('window', { parent: { postMessage: () => {} } });
     vi.stubGlobal('fetch', async () => ({ ok: false, status: 404 }));
-    vi.stubGlobal('__SSC_VERSION__', { version: '0.0.0', channel: 'development', buildDate: 'test' });
+    vi.stubGlobal('__SSC_VERSION__', { version: '0.0.0', channel: 'development', buildDate: 'test', buildTime: 'test' });
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     doc = EMPTY_DOC; notice = null;
     installEmbedApi(() => doc, () => {}, catalog, { reset: (d) => { doc = d; }, protect: (m) => { notice = m; } });

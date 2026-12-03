@@ -10,7 +10,7 @@ export function AboutDialog({ show, onClose }: { show: boolean; onClose(): void 
       <Modal.Body>
         <div className="fw-semibold">Surface Chemistry Editor</div>
         <div data-testid="about-version">Version {info.version}</div>
-        <div data-testid="about-build">Build at {info.buildDate}</div>
+        <div data-testid="about-build">Build at {info.buildDate} {info.buildTime} UTC</div>
         <div data-testid="about-channel" className="text-muted">{info.channel === 'development' ? 'Development build' : 'Production build'}</div>
       </Modal.Body>
       <Modal.Footer><Button variant="primary" size="sm" onClick={onClose}>OK</Button></Modal.Footer>

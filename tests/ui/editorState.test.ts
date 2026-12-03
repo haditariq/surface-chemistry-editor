@@ -25,3 +25,27 @@ describe('selection across undo/redo', () => {
     expect(s.selection.nodes).toEqual(['a']);
   });
 });
+
+describe('clear canvas', () => {
+  const full = (): EditorState => {
+    let s = initialEditorState();
+    s = add(s, 'a', 0);
+    s = add(s, 'b', 3);
+    s = editorReducer(s, { type: 'doc', action: { type: 'connect', id: 'ab', from: { node: 'a', anchor: [0, 0] }, to: { node: 'b', anchor: [0, 0] }, bondType: 'single' } });
+    return editorReducer(s, { type: 'setSelection', selection: { nodes: ['a'], bonds: [], labels: [], molecules: [] } });
+  };
+  it('removes everything and clears the selection', () => {
+    const s = editorReducer(full(), { type: 'clear' });
+    expect(s.history.present).toEqual({ templates: [], bonds: [], labels: [] });
+    expect(s.selection).toEqual({ nodes: [], bonds: [], labels: [], molecules: [] });
+  });
+  it('is one undo step', () => {
+    const before = full();
+    const s = editorReducer(editorReducer(before, { type: 'clear' }), { type: 'undo' });
+    expect(s.history.present).toBe(before.history.present);
+  });
+  it('adds no undo step when the canvas is already empty', () => {
+    const s = initialEditorState();
+    expect(editorReducer(s, { type: 'clear' })).toBe(s);
+  });
+});

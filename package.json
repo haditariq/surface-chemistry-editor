@@ -34,6 +34,7 @@
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "sync-templates": "node scripts/sync-templates.mjs",
+    "compact-shapes": "vite-node scripts/compact-shapes.ts",
     "release": "scripts/release.sh",
     "build:site": "scripts/build-site.sh"
   },

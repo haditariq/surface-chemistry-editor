@@ -16,7 +16,9 @@ option) any later version (see LICENSE-AGPL-3.0.txt):
 In a build or release they are the files under polymerShapes/ and
 catalog/surfaceChemistryShapes.json. Copyright is held by the Chemotion ELN authors
 at the Karlsruhe Institute of Technology; see the licence section of the Chemotion ELN
-README. The files are copied unchanged (scripts/sync-templates.mjs).
+README. They are copied with scripts/sync-templates.mjs. Change made here: the photo
+embedded in 32 of the semantic shapes was scaled down from 1000 px to 500 px
+(scripts/compact-shapes.ts); nothing else in the files was changed.
 
 The MIT License does not apply to these files. Anyone who redistributes or modifies
 them, alone or as part of this editor, must follow the terms of the AGPL.

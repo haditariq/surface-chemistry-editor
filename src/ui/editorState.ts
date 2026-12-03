@@ -4,7 +4,7 @@ import { reduce } from '../model/reducer';
 import type { History } from '../model/history';
 import { commit, createHistory, redo, undo } from '../model/history';
 import type { BondType, Doc, Selection } from '../model/types';
-import { EMPTY_DOC, EMPTY_SELECTION } from '../model/types';
+import { EMPTY_DOC, EMPTY_SELECTION, isDocEmpty } from '../model/types';
 
 export type Tool = { kind: 'select' } | { kind: 'bond'; bondType: BondType } | { kind: 'text' };
 
@@ -15,6 +15,8 @@ export type EditorAction =
   | { type: 'reset'; doc: Doc }
   | { type: 'setTool'; tool: Tool }
   | { type: 'setSelection'; selection: Selection }
+  /** Empties the canvas in one undo step, as Ketcher's Clear canvas does. */
+  | { type: 'clear' }
   | { type: 'undo' }
   | { type: 'redo' };
 
@@ -42,6 +44,9 @@ export function editorReducer(state: EditorState, a: EditorAction): EditorState 
     }
     // A freshly loaded drawing (host setMolecule) starts a new undo history.
     case 'reset': return { ...state, history: createHistory(a.doc), selection: EMPTY_SELECTION };
+    case 'clear':
+      if (isDocEmpty(state.history.present)) return state;
+      return { ...state, history: commit(state.history, EMPTY_DOC), selection: EMPTY_SELECTION };
     case 'setTool': return { ...state, tool: a.tool };
     case 'setSelection': return { ...state, selection: a.selection };
     // Undo/redo can remove selected items, so the selection keeps only the ids that still exist.
@@ -57,6 +62,8 @@ export interface EditorApi {
   setSelection(s: Selection): void;
   undo(): void;
   redo(): void;
+  /** Clear canvas: removes everything, undoable. */
+  clear(): void;
 }
 
 export const EditorContext = createContext<EditorApi | null>(null);
