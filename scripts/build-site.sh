@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the public demo into site/: the demo page at the root and the editor build in site/editor/.
-# GitHub Pages publishes site/ (see .github/workflows/pages.yml).
+# Any static host can serve site/; nothing publishes it automatically.
 # Usage: scripts/build-site.sh
 set -euo pipefail
 

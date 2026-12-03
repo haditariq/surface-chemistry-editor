@@ -13,7 +13,6 @@ electronic lab notebook.
 - Molfile, JSON and SVG export; molfile and JSON import
 - Runs in an `<iframe>` and is controlled through a small JavaScript API
 
-**Demo:** https://haditariq.github.io/surface-chemistry-editor/ ·
 **Download:** [latest release](https://github.com/haditariq/surface-chemistry-editor/releases/latest)
 
 ## Quick start
@@ -308,9 +307,8 @@ A build stops if one of these numbers is outside its range. The version is not w
 
 ## Releases and demo
 
-- **Demo:** every push to `main` runs `.github/workflows/pages.yml`. It type-checks, runs the unit tests,
-  builds `site/` and publishes it to GitHub Pages. In the repository settings, set
-  *Settings → Pages → Source* to **GitHub Actions** once.
+- **Demo:** `npm run build:site` builds a static demo into `site/` (demo page plus editor). It is not
+  published automatically; serve the folder from any static host.
 - **Release:** push a tag that matches `version` in `package.json` (`v1.0.0`, see [Versions](#versions)).
   `.github/workflows/release.yml` checks that the tag matches the version, runs the checks, builds the
   standalone zip and attaches `standalone.zip`, the versioned zip and `SHA256SUMS.txt` to a new GitHub
