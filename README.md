@@ -173,7 +173,7 @@ Empty or white-space-only input is not affected: it is a new, empty drawing.
 | `Esc` | Select tool / cancel |
 | `T` | Text tool (click a shape to label it) |
 | `B` | Bond tool |
-| `F` | Fit drawing to view (zooms to 60% at most; zoom in by hand for more) |
+| `F` | Fit drawing to view (zooms to 100% at most; zoom in by hand for more) |
 | `Del` / `Backspace` | Delete selection |
 | `Ctrl+Del` | Clear canvas (also the eraser button; undo with `Ctrl+Z`) |
 | `Ctrl+Z` / `Ctrl+Y` | Undo / redo |

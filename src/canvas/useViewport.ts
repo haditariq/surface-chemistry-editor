@@ -6,7 +6,7 @@ export const BASE_SCALE = 40;
 export const MIN_ZOOM = 0.2;
 export const MAX_ZOOM = 5;
 /** The zoom a drawing opens at. Fitting only goes below it, so small drawings are not enlarged to fill the canvas. */
-export const DEFAULT_ZOOM = 0.6;
+export const DEFAULT_ZOOM = 1;
 
 export interface Viewport {
   /** px per world unit (40 * zoom) */

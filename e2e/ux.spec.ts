@@ -393,8 +393,10 @@ test('the zoom menu zooms in, out, to fit and to 100%', async ({ page }) => {
   expect(await percent()).toBe(125);
   await pick('Zoom out (−)');
   expect(await percent()).toBe(100);
+  // Fit never goes above 100% (the zoom a drawing opens at), so it brings a zoomed-in view back down.
+  await pick('Zoom in (+)');
   await pick('Fit (F)');
-  expect(await percent()).toBeLessThan(100);
+  expect(await percent()).toBeLessThanOrEqual(100);
   await expect(page.getByTestId('zoom-percent')).toHaveText(`${await percent()}%`);
 });
 
